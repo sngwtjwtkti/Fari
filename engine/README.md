@@ -16,7 +16,7 @@ This is the core of the platform. It turns a written idea into a product folder 
 ```
 python tests/test_rules.py                        # rules vs known bugs
 python run_gates.py products/sunseeker --quick    # all gates on the reference design
-export MOONSHOT_API_KEY=...                       # from platform.moonshot.ai (Kimi)
+export OPENAI_API_KEY=...                         # from platform.openai.com
 python agent.py "<idea>" runs/my-idea             # one product from scratch
 python evals/run_evals.py 10 sunseeker            # repeatability: 10 cold runs
 ```
@@ -24,9 +24,15 @@ python evals/run_evals.py 10 sunseeker            # repeatability: 10 cold runs
 ## Models
 Set in `models.py` as `provider:model`; each job can be overridden with an env var. `llm.py` talks to the providers.
 
-Default: **Kimi K3.1 Pro (Moonshot) for every job**, $2 / $10 per M tokens, cached input $0.20. One key: `MOONSHOT_API_KEY`.
-It has the highest Terminal-Bench 4.0 score outside Anthropic (63.64% on Vals.ai). The third attempt starts a fresh conversation.
-Any job can be moved to another model by env var, e.g. `FARI_MODEL_BUILD=openai:gpt-6.1-sol` (needs `OPENAI_API_KEY`).
+Default: **OpenAI for every job**. One key: `OPENAI_API_KEY`.
+
+| Job | Model | Price per M tokens (in / out) |
+|---|---|---|
+| Concept replies | GPT-6.1 Terra | $1 / $5 |
+| Design agent | GPT-6.1 Sol, effort high, with built-in web search | $2 / $10, cached input $0.10 |
+| Last attempt | GPT-6.1 Sol at max effort, fresh conversation | $2 / $10 |
+
+Any job can be moved to Kimi by env var, e.g. `FARI_MODEL_RESCUE=moonshot:kimi-k3.1-pro` (needs `MOONSHOT_API_KEY` with credit).
 
 `run.json` in each product folder records tokens (including cache reads and writes) and the real cost of the run.
 
@@ -37,7 +43,7 @@ the engine; it works through the queue, saves each project's folder to the `fari
 A 10-minute `sweep` catches anything a kick missed.
 
 One-time setup:
-1. Modal account, then a secret named `fari` with `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MOONSHOT_API_KEY`.
+1. Modal account, then a secret named `fari` with `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`.
 2. A Modal API token, saved in GitHub as repository secrets `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`.
    Every push to main that touches the engine then deploys it (`.github/workflows/deploy-engine.yml`).
 3. Store the kick address in the database: `private.settings` key `engine_kick_url`.

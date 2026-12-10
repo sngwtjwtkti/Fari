@@ -17,7 +17,7 @@ Describe any physical thing. Fari designs it, proves it works in simulation, and
 ## Run it
 ```
 cd web && cp .env.example .env.local && npm install && npm run dev
-SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… MOONSHOT_API_KEY=… python engine/worker.py
+SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… OPENAI_API_KEY=… python engine/worker.py
 python engine/tests/test_rules.py && python engine/run_gates.py engine/products/sunseeker --quick
 ```
 The worker machine needs CalculiX, gmsh, build123d, g++, arduino-cli with the ESP32 core, and Blender. See `engine/README.md`.
