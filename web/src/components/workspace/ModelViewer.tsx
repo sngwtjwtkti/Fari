@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 
 // Real CAD, in the browser. Drag to turn, scroll to zoom. Loads three.js only when shown.
-export function ModelViewer({ src, label }: { src: string; label: string }) {
+export function ModelViewer({ src, label, variant = "bench" }: { src: string; label: string; variant?: "bench" | "hero" | "stage" }) {
   const host = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
 
@@ -21,11 +21,12 @@ export function ModelViewer({ src, label }: { src: string; label: string }) {
       el.appendChild(renderer.domElement);
       const scene = new THREE.Scene();
       const cam = new THREE.PerspectiveCamera(30, el.clientWidth / el.clientHeight, 1, 5000);
-      scene.add(new THREE.HemisphereLight(0xffffff, 0xb8bfcc, 1.6));
+      scene.add(new THREE.HemisphereLight(0xffffff, variant === "bench" ? 0xb8bfcc : 0x3a4aa8, 1.7));
       const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(300, 500, 400); scene.add(key);
       const rim = new THREE.DirectionalLight(0xc9d0ff, 1.0); rim.position.set(-400, 200, -300); scene.add(rim);
       const controls = new OrbitControls(cam, renderer.domElement);
-      controls.enableDamping = true; controls.autoRotate = !matchMedia("(prefers-reduced-motion: reduce)").matches; controls.autoRotateSpeed = 0.6;
+      controls.enableDamping = true; controls.autoRotate = !matchMedia("(prefers-reduced-motion: reduce)").matches; controls.autoRotateSpeed = variant === "hero" ? 1.1 : 0.6;
+      if (variant === "hero") { controls.enableZoom = false; controls.enablePan = false; }
       controls.addEventListener("start", () => { controls.autoRotate = false; });
       try {
         const gltf = await new GLTFLoader().loadAsync(src);
@@ -43,7 +44,8 @@ export function ModelViewer({ src, label }: { src: string; label: string }) {
         scene.add(obj);
         const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).length();
         obj.position.sub(c);
-        cam.position.set(s * 1.05, s * 0.6, s * 1.1); cam.lookAt(0, 0, 0); controls.update();
+        const f = variant === "hero" ? 1.18 : variant === "stage" ? 0.9 : 1.05;
+        cam.position.set(s * f, s * f * 0.58, s * f * 1.05); cam.lookAt(0, 0, 0); controls.update();
         if (!disposed) setState("ready");
       } catch { if (!disposed) setState("error"); }
       const onResize = () => { cam.aspect = el.clientWidth / el.clientHeight; cam.updateProjectionMatrix(); renderer.setSize(el.clientWidth, el.clientHeight); };
@@ -52,10 +54,10 @@ export function ModelViewer({ src, label }: { src: string; label: string }) {
       cleanup = () => { cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); renderer.dispose(); el.removeChild(renderer.domElement); };
     })();
     return () => { disposed = true; cleanup(); };
-  }, [src]);
+  }, [src, variant]);
 
   return (
-    <div className="viewer" ref={host} role="img" aria-label={label}>
+    <div className={`viewer viewer-${variant}`} ref={host} role="img" aria-label={label}>
       {state === "loading" && <span className="viewer-note">Loading the 3D model…</span>}
       {state === "error" && <span className="viewer-note">The 3D model didn&apos;t load. The pictures show the same design.</span>}
     </div>

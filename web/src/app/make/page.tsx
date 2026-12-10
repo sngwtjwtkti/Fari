@@ -1,33 +1,54 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { supabaseServer } from "@/lib/supabase/server";
-import "../landing.css";
-import "./list.css";
+import "../account.css";
 
-const STAGE: Record<string, string> = { concept: "Concept", designing: "Designing", checking: "Testing", ready: "Ready to make", ordered: "Ordered" };
+const ORDER = ["concept", "designing", "checking", "ready"];
+const STAGE: Record<string, string> = { concept: "Concept", designing: "Designing", checking: "Being tested", ready: "Ready to make", ordered: "Ordered" };
+
+function Bars({ stage }: { stage: string }) {
+  const at = stage === "ordered" ? 4 : ORDER.indexOf(stage);
+  return <span className="thing-bars" aria-hidden="true">{ORDER.map((s, i) => <i key={s} className={i < at ? "done" : i === at ? "now" : ""} />)}</span>;
+}
+
+export const metadata = { title: "Your things" };
 
 export default async function Projects() {
   const supabase = await supabaseServer();
   const { data: projects } = await supabase.from("projects").select("id,title,stage,updated_at").order("updated_at", { ascending: false });
   return (
-    <div className="landing">
-      <header className="top"><Link href="/" aria-label="Fari home"><Logo size={28} /></Link><Link href="/" className="btn btn-primary">New idea</Link></header>
-      <main className="list">
-        <h1 className="display">Your things</h1>
-        {!projects?.length ? (
-          <div className="list-empty">
-            <p>Nothing here yet. Describe something you wish existed and Fari will design it.</p>
-            <Link href="/" className="btn btn-cobalt">Describe an idea</Link>
-          </div>
-        ) : (
-          <ul>
-            {projects.map((p) => (
-              <li key={p.id}><Link href={`/make/${p.id}`}><strong>{p.title}</strong><span>{STAGE[p.stage]}</span></Link></li>
-            ))}
-          </ul>
-        )}
-        <p className="list-example">Want to see a finished one? <Link href="/make/demo">Open Sunseeker</Link>.</p>
+    <>
+      <header className="acct-top">
+        <Link href="/" aria-label="Fari home"><Logo size={26} tone="light" /></Link>
+        <Link href="/#top" className="btn btn-s btn-new">New idea</Link>
+      </header>
+      <main className="things">
+        <div className="things-head">
+          <h1 className="display">Your things</h1>
+        </div>
+        <ul className="things-grid">
+          <li>
+            <Link href="/#top" className="thing thing-new">
+              <strong>Describe something new</strong>
+              <span>One sentence is enough to start.</span>
+            </Link>
+          </li>
+          {projects?.map((p) => (
+            <li key={p.id}>
+              <Link href={`/make/${p.id}`} className="thing">
+                <strong>{p.title}</strong>
+                <span className="thing-stage"><span>{STAGE[p.stage]}</span><Bars stage={p.stage} /></span>
+              </Link>
+            </li>
+          ))}
+          <li>
+            <Link href="/make/demo" className="thing thing-demo">
+              <strong>Sunseeker</strong>
+              <span className="thing-stage"><span>Example project, ready to make</span><Bars stage="ordered" /></span>
+            </Link>
+          </li>
+        </ul>
       </main>
-    </div>
+    </>
   );
 }
