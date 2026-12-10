@@ -10,7 +10,7 @@ export default function Blog() {
   const [lead, ...rest] = POSTS;
   return (
     <main>
-      <PageHero title={<>From the<br />workbench.</>} lede="How things get designed, proven and made. Engineering explained without the jargon, and stories of things made on Fari." />
+      <PageHero title={<>From the{" "}<br />workbench.</>} lede="How things get designed, proven and made. Engineering explained without the jargon, and stories of things made on Fari." />
       <section className="sec-tight">
         <div className="wrap">
           <Link href={`/blog/${lead.slug}`} className="lead">

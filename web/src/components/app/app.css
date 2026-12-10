@@ -1,13 +1,13 @@
-.app-top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; padding: 0 max(20px, (100% - 1240px) / 2); background: var(--lab); color: #fff; }
+.app-top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 70px; padding: 0 max(20px, (100% - 1240px) / 2); background: rgba(250, 248, 255, .88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
 .app-top-l { display: flex; align-items: center; gap: 28px; }
 .app-top nav { display: flex; gap: 2px; }
-.app-top nav a { color: var(--lab-soft); text-decoration: none; font-size: 14px; font-weight: 500; padding: 8px 12px; border-radius: 8px; }
-.app-top nav a:hover, .app-top nav a[aria-current="page"] { color: #fff; background: rgba(255,255,255,.06); }
+.app-top nav a { color: var(--ink-soft); text-decoration: none; font-size: 14px; font-weight: 500; padding: 8px 12px; border-radius: 8px; }
+.app-top nav a:hover, .app-top nav a[aria-current="page"] { color: var(--ink); background: var(--lilac-w); }
 .app-top-r { display: flex; align-items: center; gap: 12px; }
-.app-new { background: #fff; color: var(--ink); }
-.app-new:hover { background: var(--signal); }
+.app-new { background: var(--ink); color: #fff; }
+.app-new:hover { background: var(--brand); }
 .umenu { position: relative; }
-.avatar { width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer; background: linear-gradient(135deg, var(--cobalt-light), var(--cobalt)); color: #fff; font: 700 13px var(--font-plex), sans-serif; box-shadow: 0 0 0 2px rgba(255,255,255,.18); }
+.avatar { width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer; background: linear-gradient(135deg, var(--cobalt-light), var(--cobalt)); color: #fff; font: 700 13px var(--font-plex), sans-serif; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--lilac); }
 .umenu-pop { position: absolute; right: 0; top: calc(100% + 10px); width: 260px; padding: 8px; border-radius: 16px; background: #fff; color: var(--ink); box-shadow: var(--shadow-float), 0 0 0 1px var(--line); display: grid; animation: pop .16s var(--ease-out); }
 @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
 .umenu-who { display: grid; padding: 10px 12px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--paper-3); }

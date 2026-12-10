@@ -1,9 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Band, PageHero } from "@/components/site/blocks";
-import { Drawing } from "@/components/site/Drawing";
-import { DeskRun } from "@/components/landing/DeskRun";
-import { RUNS } from "@/lib/runs";
+import { SayClip, SeeClip, GetClip, TriesClip } from "@/components/clips/steps";
 
 export const metadata = { title: "How it works", description: "From one sentence to a tested design you can have made: how Fari describes, designs, proves and makes physical things." };
 
@@ -38,7 +35,7 @@ export default function HowItWorks() {
     <main>
       <PageHero title={<>From a sentence to a thing in your hands.</>}
         lede="Four stages, the same ones a hardware team works through. Fari does the engineering, runs every test, and shows you its work at each step.">
-        <div className="phero-actions"><Link href="/signup" className="btn btn-light">Start making</Link><Link href="/make/demo" className="btn btn-ghost">Open the example project</Link></div>
+        <div className="phero-actions"><Link href="/signup" className="btn btn-brand">Start making</Link><Link href="/make/demo" className="btn btn-ghost">Open the example project</Link></div>
       </PageHero>
 
       <section className="sec">
@@ -52,10 +49,10 @@ export default function HowItWorks() {
                 <dl className="stage-chips"><div><dt>How long</dt><dd>{s.time}</dd></div><div><dt>Cost</dt><dd>{s.cost}</dd></div></dl>
               </div>
               <div className={`stage-art stage-art-${i}`}>
-                {i === 0 && <div className="bubble-big">A night light that turns green when it&apos;s okay to get up, and stays dim enough to sleep by<span className="caret" aria-hidden="true" /></div>}
-                {i === 1 && <Image src="/demo/sunseeker_exploded.webp" alt="Sunseeker taken apart into its parts" width={1200} height={900} sizes="(max-width: 900px) 100vw, 50vw" />}
-                {i === 2 && <div className="stage-run"><DeskRun run={RUNS[4]} duration={5200} loop /><p>One of Sunseeker&apos;s 1,000 simulated desks. Zero falls.</p></div>}
-                {i === 3 && <Drawing kind="kids" className="stage-drw" />}
+                {i === 0 && <SayClip />}
+                {i === 1 && <SeeClip />}
+                {i === 2 && <TriesClip />}
+                {i === 3 && <GetClip />}
                 <ul className="stage-get">{s.get.map((g) => <li key={g}>{g}</li>)}</ul>
               </div>
             </article>
@@ -66,7 +63,7 @@ export default function HowItWorks() {
       <section className="sec sec-dark" id="tests">
         <div className="wrap">
           <div className="section-head">
-            <h2 className="display sec-title">The checks every<br />design must pass.</h2>
+            <h2 className="display sec-title">The checks every{" "}<br />design must pass.</h2>
             <p>If any check fails, the design goes back for changes and every check runs again. You see the results, with the numbers.</p>
           </div>
           <div className="tests" role="table" aria-label="Fari's design checks">
@@ -89,7 +86,7 @@ export default function HowItWorks() {
         </div>
       </section>
 
-      <Band title={<>Try it with<br />one sentence.</>} text="Concepts are free. You'll see what Fari would make before you spend anything." />
+      <Band title={<>Try it with{" "}<br />one sentence.</>} text="Concepts are free. You'll see what Fari would make before you spend anything." />
     </main>
   );
 }

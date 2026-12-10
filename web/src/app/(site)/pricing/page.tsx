@@ -12,7 +12,7 @@ const Tick = ({ v }: { v: string | boolean }) => typeof v === "string" ? <>{v}</
 export default function Pricing() {
   return (
     <main>
-      <PageHero title={<>Free to dream.<br />Cheap to prove.</>} lede="Explore as many ideas as you like for free. Pay for full, tested designs when you want them, and for making only when you order." />
+      <PageHero title={<>Free to dream.{" "}<br />Cheap to prove.</>} lede="Explore as many ideas as you like for free. Pay for full, tested designs when you want them, and for making only when you order." />
 
       <section className="sec-tight price-sec">
         <div className="wrap">
@@ -36,7 +36,7 @@ export default function Pricing() {
       <section className="sec sec-white">
         <div className="wrap">
           <div className="section-head">
-            <h2 className="display sec-title">Making is priced<br />per order.</h2>
+            <h2 className="display sec-title">Making is priced{" "}<br />per order.</h2>
             <p>Plans cover designing. When you order your thing made, you pay for that order only, and you see the price first.</p>
           </div>
           <div className="making">
@@ -62,7 +62,7 @@ export default function Pricing() {
 
       <section className="sec sec-dark">
         <div className="wrap faq-grid">
-          <h2 className="display sec-title">Billing<br />questions.</h2>
+          <h2 className="display sec-title">Billing{" "}<br />questions.</h2>
           <Faq items={[...HELP.find((g) => g.slug === "billing")!.items, HELP[2].items[0], HELP[4].items[0]]} open={1} />
         </div>
       </section>

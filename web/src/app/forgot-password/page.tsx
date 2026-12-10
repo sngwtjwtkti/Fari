@@ -24,7 +24,7 @@ function Forgot() {
   }
 
   return (
-    <AuthShell side={<>Locked<br />out?</>} lede={<>It happens. We&apos;ll send a link that lets you choose a new password.</>}>
+    <AuthShell side={<>Locked{" "}<br />out?</>} lede={<>It happens. We&apos;ll send a link that lets you choose a new password.</>}>
       {sent ? (
         <div aria-live="polite">
           <h1>Check your email</h1>

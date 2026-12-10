@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { openAuth } from "@/lib/authSheet";
 
 const EXAMPLES = [
   "A plant pot that drives itself into the sun and waters the plant",
@@ -40,7 +41,8 @@ export function PromptBox() {
     const { data: { user } } = await supabaseBrowser().auth.getUser();
     if (!user) {
       sessionStorage.setItem("fari:brief", brief);
-      router.push("/signup?next=/make/new");
+      setBusy(false);
+      openAuth({ mode: "signup", next: "/make/new", note: "Your idea is saved. Make a free account and Fari starts on it right away." });
       return;
     }
     const r = await fetch("/api/projects", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ brief }) });
