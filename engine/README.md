@@ -16,10 +16,25 @@ This is the core of the platform. It turns a written idea into a product folder 
 ```
 python tests/test_rules.py                        # rules vs known bugs
 python run_gates.py products/sunseeker --quick    # all gates on the reference design
-export ANTHROPIC_API_KEY=...                      # from console.anthropic.com
+export ANTHROPIC_API_KEY=...                      # from platform.claude.com
 python agent.py "<idea>" runs/my-idea             # one product from scratch
 python evals/run_evals.py 10 sunseeker            # repeatability: 10 cold runs
 ```
+
+## Models
+Set in `models.py`; each can be overridden with an env var.
+
+| Job | Model | Why |
+|---|---|---|
+| Concept replies and short answers (`FARI_MODEL_CHAT`) | Claude Haiku 5.5, $0.10 / $0.50 per M tokens | Short JSON and plain replies; cheapest model that writes well |
+| The design agent (`FARI_MODEL_BUILD`) | Claude Sonnet 5.5, $2 / $10 | Long tool-using engineering runs; caching makes most input cost $0.10 per M |
+| Third and last attempt (`FARI_MODEL_RESCUE`) | Claude Opus 5.5, $4 / $20 | Used only when the build model fails the gates twice |
+
+`run.json` in each product folder records tokens (including cache reads and writes) and the real cost of the run.
+
+## Deploy the worker (Railway)
+`Dockerfile.worker` and `railway.json` at the repo root build the worker with every tool it needs.
+Set three variables on the Railway service: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`.
 
 ## Machine
 Linux. Needs:

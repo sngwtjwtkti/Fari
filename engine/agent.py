@@ -1,12 +1,13 @@
 """The engine's agent loop: brief in -> product folder that passes every gate out.
-Needs ANTHROPIC_API_KEY. Usage: python agent.py "<brief>" <out_dir> [--max-turns 300] [--model claude-opus-5-5]
+Needs ANTHROPIC_API_KEY. Usage: python agent.py "<brief>" <out_dir> [--max-turns 300] [--model claude-sonnet-5-5]
 The agent gets: METHOD.md as its instructions, the parts library, the Sunseeker reference design, a sandboxed
 shell in its product folder, and the gate runner. It ends by calling submit; submit runs the gates itself and only
 accepts a PASS - otherwise the failures go back to the agent."""
 import json, os, subprocess, sys, time, argparse, shutil
 
 ENGINE = os.path.dirname(os.path.abspath(__file__))
-PRICE = {"in": 5.0, "out": 25.0}         # USD per million tokens - set to the model's current list price
+sys.path.insert(0, ENGINE)
+from models import MODELS, cost as model_cost
 
 TOOLS = [
     {"name": "read_file", "description": "Read a text file (path relative to the product folder, or engine/... for engine files).",
@@ -51,9 +52,19 @@ class Workspace:
         r = subprocess.run([sys.executable, os.path.join(ENGINE, "run_gates.py"), self.d], capture_output=True, text=True, timeout=14400)
         return ("ACCEPTED\n" if r.returncode == 0 else "REJECTED - fix these and submit again\n") + r.stdout[-6000:]
 
+def mark_cache(msgs):
+    """Keep one moving cache breakpoint on the newest user turn, so each call reuses everything before it."""
+    for m in msgs:
+        if m["role"] == "user" and isinstance(m["content"], list):
+            for b in m["content"]:
+                if isinstance(b, dict): b.pop("cache_control", None)
+    last = msgs[-1]["content"]
+    if isinstance(last, list) and last and isinstance(last[-1], dict):
+        last[-1]["cache_control"] = {"type": "ephemeral"}
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("brief"); ap.add_argument("out")
-    ap.add_argument("--max-turns", type=int, default=300); ap.add_argument("--model", default=os.environ.get("ENGINE_MODEL", "claude-opus-5-5"))
+    ap.add_argument("--max-turns", type=int, default=300); ap.add_argument("--model", default=MODELS["build"])
     ap.add_argument("--client", default=None, help=argparse.SUPPRESS)
     a = ap.parse_args()
     ws = Workspace(a.out)
@@ -64,15 +75,23 @@ def main():
     system = open(os.path.join(ENGINE, "METHOD.md")).read() + \
         f"\n\nYour product folder is the current folder. Engine files are readable as engine/..., e.g. engine/parts/library.json, " \
         f"engine/products/sunseeker/cad.py. Today is {time.strftime('%Y-%m-%d')}."
-    msgs = [{"role": "user", "content": f"Brief from the person:\n\n{a.brief}"}]
-    usage = {"in": 0, "out": 0}; t0 = time.time(); log = []; accepted = False; turn = -1
+    # Prompt caching: the method, tools and the conversation so far are re-read every turn, so they are cached.
+    # Cache reads cost 5% of normal input on Sonnet/Opus 5.5, which is most of an agent run's input.
+    system_blocks = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]
+    tools = [dict(t) for t in TOOLS]; tools[-2] = {**tools[-2], "cache_control": {"type": "ephemeral"}}
+    msgs = [{"role": "user", "content": [{"type": "text", "text": f"Brief from the person:\n\n{a.brief}"}]}]
+    usage = {"in": 0, "out": 0, "cache_write": 0, "cache_read": 0}; t0 = time.time(); log = []; accepted = False; turn = -1
     for turn in range(a.max_turns):
-        resp = client.messages.create(model=a.model, max_tokens=16000, system=system, tools=TOOLS, messages=msgs)
-        usage["in"] += resp.usage.input_tokens; usage["out"] += resp.usage.output_tokens
+        mark_cache(msgs)
+        resp = client.messages.create(model=a.model, max_tokens=16000, system=system_blocks, tools=tools, messages=msgs)
+        u = resp.usage
+        usage["in"] += u.input_tokens; usage["out"] += u.output_tokens
+        usage["cache_write"] += getattr(u, "cache_creation_input_tokens", 0) or 0
+        usage["cache_read"] += getattr(u, "cache_read_input_tokens", 0) or 0
         msgs.append({"role": "assistant", "content": resp.content})
         calls = [b for b in resp.content if getattr(b, "type", None) == "tool_use"]
         if not calls:
-            msgs.append({"role": "user", "content": "Keep going until submit returns ACCEPTED."}); continue
+            msgs.append({"role": "user", "content": [{"type": "text", "text": "Keep going until submit returns ACCEPTED."}]}); continue
         results, accepted = [], False
         for c in calls:
             try: out = getattr(ws, c.name)(**c.input)
@@ -82,9 +101,9 @@ def main():
             results.append({"type": "tool_result", "tool_use_id": c.id, "content": str(out)})
         msgs.append({"role": "user", "content": results})
         if accepted: break
-    cost = usage["in"] / 1e6 * PRICE["in"] + usage["out"] / 1e6 * PRICE["out"]
-    run = {"brief": a.brief, "accepted": accepted, "turns": turn + 1, "minutes": round((time.time() - t0) / 60, 1),
-           "tokens": usage, "model_cost_usd": round(cost, 2), "tool_calls": log}
+    cost = model_cost(a.model, usage)
+    run = {"brief": a.brief, "model": a.model, "accepted": accepted, "turns": turn + 1, "minutes": round((time.time() - t0) / 60, 1),
+           "tokens": usage, "model_cost_usd": None if cost is None else round(cost, 2), "tool_calls": log}
     json.dump(run, open(os.path.join(ws.d, "run.json"), "w"), indent=2)
     print(json.dumps({k: v for k, v in run.items() if k != "tool_calls"}))
     sys.exit(0 if accepted else 1)
