@@ -55,7 +55,7 @@
 .any-wide { grid-column: span 2; flex-direction: row; align-items: stretch; }
 .any-art { display: grid; place-items: center; border-radius: 26px; aspect-ratio: 4 / 3; padding: 10px; }
 .any-wide .any-art { aspect-ratio: auto; flex: 1; min-height: 240px; }
-.any-art .drw { width: 78%; height: auto; transition: transform .5s var(--ease-spring); }
+.any-art .drw { width: 112%; max-width: none; height: auto; margin: -6%; transition: transform .5s var(--ease-spring); }
 .any-tile:hover .any-art .drw { transform: scale(1.08) rotate(-4deg); }
 .any-copy { display: flex; flex-direction: column; gap: 8px; padding: 18px 14px 14px; }
 .any-wide .any-copy { flex: 1; justify-content: center; padding: 24px; }

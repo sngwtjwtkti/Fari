@@ -2,10 +2,21 @@
 .hclip { margin: 0; display: grid; gap: 14px; }
 .hclip-stage {
   position: relative; aspect-ratio: 1 / 1; border-radius: var(--r-xl); overflow: hidden; isolation: isolate;
-  box-shadow: var(--shadow-float), 0 0 0 6px #fff; transition: background-color .4s ease; transform: rotate(1.2deg);
+  box-shadow: var(--shadow-float), 0 0 0 6px #fff; background: #ece6ff; transform: rotate(1.2deg);
 }
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hclip-wipe { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.hclip-wipe { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: rgba(255,255,255,.55); }
+.film { position: absolute; inset: 0; }
+.film canvas { opacity: 0; transition: opacity .6s ease; }
+.film[data-ready] canvas { opacity: 1; }
+.film-loading { position: absolute; left: 50%; top: 55%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; border: 4px solid rgba(255,255,255,.5); border-top-color: var(--brand); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.film-labels { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.film-label { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 8px 14px; border-radius: 999px; font: 800 14px var(--font-body), sans-serif; box-shadow: 0 10px 24px -10px rgba(23,19,46,.5); transform-origin: 50% 100%; }
+.film-ok { background: var(--mint); color: var(--ink); }
+.film-no { background: var(--ink); color: #fff; }
+.film-info { background: #fff; color: var(--ink); }
+.film-alert { background: #ff3d5a; color: #fff; }
 .hclip-bubble {
   position: absolute; z-index: 2; left: 18px; right: 18px; top: 18px; transform-origin: 12% 0;
   display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 22px 22px 22px 8px;
@@ -48,7 +59,8 @@
 .tries-zero { color: var(--proof) !important; }
 
 /* ── Object illustrations: idle motion ── */
-.obj { overflow: visible; }
+.obj { overflow: visible; height: auto; animation: objFloat 5s ease-in-out infinite; filter: saturate(1.05); }
+@keyframes objFloat { 50% { transform: translateY(-6px) rotate(-1deg); } }
 .obj-pulse { animation: objPulse 2.8s ease-in-out infinite; }
 @keyframes objPulse { 50% { transform: scale(1.08); opacity: .55; } }
 .obj-blink { animation: objBlink 1.6s steps(1) infinite; }
@@ -87,3 +99,7 @@
   .idea-pill { font-size: 14px; }
 }
 .scene-loop { position: relative; width: 100%; height: 100%; min-height: 320px; overflow: hidden; }
+.mini { position: relative; }
+.tries-film { position: relative; align-self: stretch; }
+.tries-film .mini-desk { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 22px; }
+.mini-tries { min-height: 300px; }
