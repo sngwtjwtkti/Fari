@@ -1,5 +1,5 @@
 """Fari engine worker: takes jobs from the database queue and turns them into concepts and tested designs.
-Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY, [ENGINE_MODEL], [WORK_DIR]
+Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY, [WORK_DIR], [FARI_MODEL_CHAT / _BUILD / _RESCUE]
 Run:  python engine/worker.py            (loops forever; run as many as you like, jobs are claimed atomically)
       python engine/worker.py --once     (one job, then exit)"""
 import json, os, re, shutil, subprocess, sys, time, mimetypes
@@ -9,7 +9,8 @@ import requests
 ENGINE = os.path.dirname(os.path.abspath(__file__))
 SB = os.environ.get("SUPABASE_URL", "").rstrip("/")
 KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-MODEL = os.environ.get("ENGINE_MODEL", "claude-opus-5-5")
+sys.path.insert(0, ENGINE)
+from models import MODELS
 WORK = os.environ.get("WORK_DIR", os.path.join(ENGINE, "work"))
 H = {"apikey": KEY, "Authorization": f"Bearer {KEY}", "content-type": "application/json"}
 
@@ -39,9 +40,9 @@ def upload(path_local, key):
                                    "content-type": mimetypes.guess_type(path_local)[0] or "application/octet-stream"})
     r.raise_for_status(); return key
 
-def claude(system, messages, max_tokens=2000):
+def claude(system, messages, max_tokens=2000, model=None):
     import anthropic
-    r = anthropic.Anthropic().messages.create(model=MODEL, max_tokens=max_tokens, system=system, messages=messages)
+    r = anthropic.Anthropic().messages.create(model=model or MODELS["chat"], max_tokens=max_tokens, system=system, messages=messages)
     return "".join(b.text for b in r.content if b.type == "text")
 
 CONCEPT_SYSTEM = open(os.path.join(ENGINE, "METHOD.md")).read() + """
@@ -62,8 +63,8 @@ def do_concept(job, project):
     say(project["id"], c["reply"] + (("\n\n" + c["impossible"]) if c.get("impossible") else ""), kind="concept")
     rest("POST", "jobs", json={"project_id": project["id"], "kind": "build", "input": {}})
 
-def run_agent(project, brief, out):
-    r = subprocess.run([sys.executable, os.path.join(ENGINE, "agent.py"), brief, out, "--model", MODEL], capture_output=True, text=True, timeout=6 * 3600)
+def run_agent(project, brief, out, model):
+    r = subprocess.run([sys.executable, os.path.join(ENGINE, "agent.py"), brief, out, "--model", model], capture_output=True, text=True, timeout=6 * 3600)
     return r.returncode == 0
 
 def publish(project, out):
@@ -96,13 +97,15 @@ def do_build(job, project, revise=False):
     msgs = rest("GET", f"messages?project_id=eq.{project['id']}&order=created_at")
     convo = "\n".join(f"{'Person' if m['role'] == 'user' else 'Fari'}: {m['body']}" for m in msgs)
     brief = project["brief"] if not revise else f"Existing design is in this folder. Conversation so far:\n{convo}\n\nApply the person's latest request, then pass every gate again."
-    ok = run_agent(project, brief, out)
+    tries = int(job["input"].get("tries", 0))
+    model = MODELS["rescue"] if tries >= 2 else MODELS["build"]     # the third and last attempt gets the strongest model
+    ok = run_agent(project, brief, out, model)
     passed = os.path.exists(os.path.join(out, "gates_report.json")) and publish(project, out)
     if ok and passed:
         say(project["id"], "Designed and tested. Every check passed: the results are next to the pictures, and the exact parts list and price are below them.", kind="checks")
     else:
         say(project["id"], "I haven't got every check passing yet, so I'm not showing you a design that might fail. I'm continuing to work on it.", kind="checks")
-        tries = int(job["input"].get("tries", 0)) + 1
+        tries += 1
         if tries < 3:
             rest("POST", "jobs", json={"project_id": project["id"], "kind": "revise", "input": {"retry_of": job["id"], "tries": tries}})
         else:
