@@ -11,11 +11,11 @@ jobs:
       MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
       MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Skip until Modal is connected
         if: env.MODAL_TOKEN_ID == ''
         run: echo "Add MODAL_TOKEN_ID and MODAL_TOKEN_SECRET as repository secrets to deploy."
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         if: env.MODAL_TOKEN_ID != ''
         with: { python-version: "3.12" }
       - name: Deploy
