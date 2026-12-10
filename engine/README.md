@@ -32,9 +32,19 @@ Set in `models.py`; each can be overridden with an env var.
 
 `run.json` in each product folder records tokens (including cache reads and writes) and the real cost of the run.
 
-## Deploy the worker (Railway)
-`Dockerfile.worker` and `railway.json` at the repo root build the worker with every tool it needs.
-Set three variables on the Railway service: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`.
+## Where it runs: Modal (pay only while designing)
+`engine/modal_app.py`. Idle costs nothing; while a design runs it is billed per second (4 cores, 8 GB).
+A new job makes Postgres call the engine's `kick` address (`supabase/migrations/0005_engine_kick.sql`), which starts
+the engine; it works through the queue, saves each project's folder to the `fari-work` volume, and shuts down.
+A 10-minute `sweep` catches anything a kick missed.
+
+One-time setup:
+1. Modal account, then a secret named `fari` with `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`.
+2. A Modal API token, saved in GitHub as repository secrets `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`.
+   Every push to main that touches the engine then deploys it (`.github/workflows/deploy-engine.yml`).
+3. Store the kick address in the database: `private.settings` key `engine_kick_url`.
+
+`deploy/` still has a one-command install for an ordinary always-on server, if that is ever cheaper at high volume.
 
 ## Machine
 Linux. Needs:
