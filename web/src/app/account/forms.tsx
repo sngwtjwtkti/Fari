@@ -3,7 +3,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Field } from "@/components/auth/AuthShell";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { authMessage, EMAIL_RE, strength } from "@/lib/auth";
+import { authMessage, EMAIL_RE } from "@/lib/auth";
+import { CodeInput } from "@/components/auth/CodeInput";
+import "@/components/auth/sheet.css";
 
 type Status = { kind: "ok" | "err"; text: string } | null;
 const Note = ({ s }: { s: Status }) => s ? <p role={s.kind === "err" ? "alert" : "status"} className={s.kind === "ok" ? "form-ok" : "form-err"}>{s.text}</p> : null;
@@ -22,25 +24,21 @@ export function NameForm({ initial }: { initial: string }) {
 
 export function EmailForm({ current }: { current: string }) {
   const [email, setEmail] = useState(current); const [busy, setBusy] = useState(false); const [s, setS] = useState<Status>(null);
-  async function save(e: React.FormEvent) {
+  const [step, setStep] = useState<"edit" | "code">("edit"); const [code, setCode] = useState("");
+  const router = useRouter();
+  async function send(e: React.FormEvent) {
     e.preventDefault(); if (!EMAIL_RE.test(email)) { setS({ kind: "err", text: "Enter a full email address." }); return; }
-    setBusy(true);
-    const { error } = await supabaseBrowser().auth.updateUser({ email }, { emailRedirectTo: `${location.origin}/auth/callback?next=/account` });
-    setBusy(false);
-    setS(error ? { kind: "err", text: authMessage(error.message) } : { kind: "ok", text: `Check ${email} and ${current} for confirmation links. The change happens once you open them.` });
-  }
-  return <form onSubmit={save}><Field id="email" label="Email" type="email" value={email} autoComplete="email" onChange={(e) => { setEmail(e.target.value); setS(null); }} /><Note s={s} /><button className="btn btn-ink btn-s" disabled={busy || email === current}>{busy ? "Sending…" : "Change email"}</button></form>;
-}
-
-export function PasswordForm() {
-  const [pw, setPw] = useState(""); const [busy, setBusy] = useState(false); const [s, setS] = useState<Status>(null);
-  async function save(e: React.FormEvent) {
-    e.preventDefault(); if (pw.length < 8) { setS({ kind: "err", text: "Use at least 8 characters." }); return; }
-    setBusy(true); const { error } = await supabaseBrowser().auth.updateUser({ password: pw }); setBusy(false);
+    setBusy(true); const { error } = await supabaseBrowser().auth.updateUser({ email }); setBusy(false);
     if (error) { setS({ kind: "err", text: authMessage(error.message) }); return; }
-    setPw(""); setS({ kind: "ok", text: "Password saved." });
+    setStep("code"); setS({ kind: "ok", text: `We sent a 6-digit code to ${email}.` });
   }
-  return <form onSubmit={save}><Field id="newpw" label="New password" type="password" autoComplete="new-password" value={pw} onChange={(e) => { setPw(e.target.value); setS(null); }} /><div className="meter" data-s={strength(pw)} aria-hidden="true" style={{ marginTop: -8, marginBottom: 16 }}><i /><i /><i /><i /></div><Note s={s} /><button className="btn btn-ink btn-s" disabled={busy || !pw}>{busy ? "Saving…" : "Save password"}</button></form>;
+  async function verify(token: string) {
+    setBusy(true); const { error } = await supabaseBrowser().auth.verifyOtp({ email, token, type: "email_change" }); setBusy(false);
+    if (error) { setCode(""); setS({ kind: "err", text: "That code doesn't match. Check the latest email." }); return; }
+    setStep("edit"); setS({ kind: "ok", text: "Email changed." }); router.refresh();
+  }
+  if (step === "code") return <div className="form-code"><Note s={s} /><CodeInput value={code} onChange={setCode} onDone={verify} disabled={busy} error={s?.kind === "err"} /><button className="sheet-link" style={{ margin: "12px 0 0" }} onClick={() => { setStep("edit"); setS(null); }}>Use a different email</button></div>;
+  return <form onSubmit={send}><Field id="email" label="Email" type="email" value={email} autoComplete="email" onChange={(e) => { setEmail(e.target.value); setS(null); }} /><Note s={s} /><button className="btn btn-ink btn-s" disabled={busy || email === current}>{busy ? "Sending…" : "Change email"}</button></form>;
 }
 
 export function DeleteForm() {

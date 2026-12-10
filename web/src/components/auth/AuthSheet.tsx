@@ -6,15 +6,16 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { authMessage, EMAIL_RE, safeNext } from "@/lib/auth";
 import type { AuthOpen } from "@/lib/authSheet";
 import { Drawing } from "@/components/site/Drawing";
+import { CodeInput } from "./CodeInput";
 import "./sheet.css";
 
-type Step = "start" | "sent" | "password";
+type Step = "start" | "code" | "done";
 
 function GoogleG() {
   return <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z" /><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z" /><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z" /><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z" /></svg>;
 }
 
-// The sign-in bottom sheet: Google, or email (a magic link, with a password as a fallback).
+// The sign-in bottom sheet: Google, or email with a 6-digit code. No links, no passwords.
 export function AuthSheet() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -22,9 +23,8 @@ export function AuthSheet() {
   const [opts, setOpts] = useState<AuthOpen>({});
   const [step, setStep] = useState<Step>("start");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [pwMode, setPwMode] = useState<"signin" | "signup">("signin");
-  const [busy, setBusy] = useState<"" | "google" | "email" | "pw">("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState<"" | "google" | "email" | "verify">("");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [wait, setWait] = useState(0);
@@ -36,12 +36,12 @@ export function AuthSheet() {
 
   const next = safeNext(opts.next, "/make");
   const mode = opts.mode ?? "signup";
-  const redirect = () => `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+  const redirect = () => `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`; // Google returns here
 
   const close = useCallback(() => {
     setShown(false);
     setTimeout(() => {
-      setOpen(false); setStep("start"); setError(""); setInfo(""); setPassword(""); setDrag(0);
+      setOpen(false); setStep("start"); setError(""); setInfo(""); setCode(""); setDrag(0);
       lastFocus.current?.focus?.();
       if (opts.closeTo) router.push(opts.closeTo);
     }, 320);
@@ -51,7 +51,7 @@ export function AuthSheet() {
     const onOpen = (e: Event) => {
       const d = (e as CustomEvent<AuthOpen>).detail || {};
       lastFocus.current = document.activeElement as HTMLElement;
-      setOpts(d); setError(d.error || ""); setInfo(""); setStep("start"); setPwMode(d.mode === "signin" ? "signin" : "signup");
+      setOpts(d); setError(d.error || ""); setInfo(""); setStep("start"); setCode("");
       setOpen(true); requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
     };
     window.addEventListener("fari:auth", onOpen);
@@ -88,34 +88,28 @@ export function AuthSheet() {
     if (error) { setBusy(""); setError("Google sign-in didn't start. Try again, or use your email."); }
   }
 
-  async function emailLink(e?: React.FormEvent) {
+  async function sendCode(e?: React.FormEvent) {
     e?.preventDefault();
     if (!EMAIL_RE.test(email)) { setError("Type your full email address, like you@example.com."); input.current?.focus(); return; }
-    setError(""); setBusy("email");
-    const { error } = await supabaseBrowser().auth.signInWithOtp({ email, options: { emailRedirectTo: redirect(), shouldCreateUser: true } });
+    setError(""); setInfo(""); setBusy("email");
+    const { error } = await supabaseBrowser().auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
     setBusy("");
     if (error) { setError(authMessage(error.message)); return; }
-    setStep("sent"); setWait(30);
+    if (step === "code") setInfo("New code sent. Check your inbox.");
+    setStep("code"); setCode(""); setWait(30);
   }
 
-  async function withPassword(e: React.FormEvent) {
-    e.preventDefault();
-    if (!EMAIL_RE.test(email)) { setError("Type your full email address."); return; }
-    if (password.length < (pwMode === "signup" ? 8 : 1)) { setError(pwMode === "signup" ? "Use at least 8 characters." : "Type your password."); return; }
-    setError(""); setBusy("pw");
-    const sb = supabaseBrowser();
-    if (pwMode === "signin") {
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      setBusy("");
-      if (error) { setError(authMessage(error.message)); return; }
-    } else {
-      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect() } });
-      setBusy("");
-      if (error) { setError(authMessage(error.message)); return; }
-      if (data.user && data.user.identities?.length === 0) { setError("That email already has an account. Sign in instead."); setPwMode("signin"); return; }
-      if (!data.session) { setStep("sent"); setWait(30); return; }
+  async function verify(token: string) {
+    if (busy === "verify") return;
+    setError(""); setBusy("verify");
+    const { error } = await supabaseBrowser().auth.verifyOtp({ email: email.trim(), token, type: "email" });
+    if (error) {
+      setBusy(""); setCode("");
+      setError(/expired/i.test(error.message) ? "That code has expired. Tap Send a new code." : "That code doesn't match. Check the latest email and try again.");
+      return;
     }
-    setShown(false); setTimeout(() => { setOpen(false); router.push(next); router.refresh(); }, 250);
+    setStep("done");
+    setTimeout(() => { setShown(false); setTimeout(() => { setOpen(false); setBusy(""); setStep("start"); router.push(next); router.refresh(); }, 280); }, 900);
   }
 
   // Swipe down on the handle area to close.
@@ -124,9 +118,10 @@ export function AuthSheet() {
   const onUp = () => { if (dragStart.current === null) return; dragStart.current = null; if (drag > 110) close(); else setDrag(0); };
 
   if (!open) return null;
-  const title = step === "sent" ? "Check your inbox" : mode === "signin" ? "Welcome back" : "Let's make something";
-  const sub = step === "sent"
-    ? <>We sent a link to <strong>{email}</strong>. Tap it on this device and you&apos;re in.</>
+  const title = step === "code" ? "Check your email" : step === "done" ? "You're in" : mode === "signin" ? "Welcome back" : "Let's make something";
+  const sub = step === "code"
+    ? <>Enter the 6-digit code we sent to <strong>{email}</strong>.</>
+    : step === "done" ? "Taking you there now."
     : opts.note || (mode === "signin" ? "Sign in to pick up where you left off." : "Free to start. No card, no engineering degree.");
 
   return (
@@ -150,36 +145,25 @@ export function AuthSheet() {
           {step === "start" && <>
             <button className="sheet-google" onClick={google} disabled={!!busy}><GoogleG />{busy === "google" ? "Opening Google…" : "Continue with Google"}</button>
             <div className="sheet-or"><span>or</span></div>
-            <form onSubmit={emailLink} noValidate className="sheet-form">
+            <form onSubmit={sendCode} noValidate className="sheet-form">
               <label htmlFor="sheet-email" className="sr-only">Email</label>
               <input id="sheet-email" ref={input} type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); }} />
-              <button className="btn btn-brand sheet-main" disabled={!!busy}>{busy === "email" ? "Sending…" : "Continue with email"}</button>
+              <button className="btn btn-brand sheet-main" disabled={!!busy}>{busy === "email" ? "Sending your code…" : "Continue with email"}</button>
             </form>
-            <button className="sheet-link" onClick={() => { setStep("password"); setError(""); }}>Use a password instead</button>
+            <p className="sheet-hint">We&apos;ll email you a 6-digit code. No password to remember.</p>
           </>}
 
-          {step === "password" && <form onSubmit={withPassword} noValidate className="sheet-form">
-            <div className="sheet-seg" role="tablist" aria-label="Sign in or create an account">
-              <button type="button" role="tab" aria-selected={pwMode === "signin"} onClick={() => { setPwMode("signin"); setError(""); }}>Sign in</button>
-              <button type="button" role="tab" aria-selected={pwMode === "signup"} onClick={() => { setPwMode("signup"); setError(""); }}>New account</button>
-            </div>
-            <label htmlFor="sheet-email2" className="sr-only">Email</label>
-            <input id="sheet-email2" ref={input} type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); }} />
-            <label htmlFor="sheet-pw" className="sr-only">Password</label>
-            <input id="sheet-pw" type="password" autoComplete={pwMode === "signin" ? "current-password" : "new-password"} placeholder={pwMode === "signin" ? "Your password" : "Pick a password (8+ characters)"} value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} />
-            <button className="btn btn-brand sheet-main" disabled={!!busy}>{busy === "pw" ? "One moment…" : pwMode === "signin" ? "Sign in" : "Create account"}</button>
+          {step === "code" && <div className="sheet-code">
+            <CodeInput value={code} onChange={(v) => { setCode(v); setError(""); }} onDone={verify} disabled={busy === "verify"} error={!!error} />
+            <p className="sheet-hint" aria-live="polite">{busy === "verify" ? "Checking…" : "The code expires in 10 minutes."}</p>
             <div className="sheet-row">
-              <button type="button" className="sheet-link" onClick={() => { setStep("start"); setError(""); }}>Back</button>
-              {pwMode === "signin" && <Link className="sheet-link" href={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ""}`} onClick={() => setOpen(false)}>Forgot password?</Link>}
+              <button className="sheet-link" onClick={() => { setStep("start"); setError(""); setInfo(""); }}>Change email</button>
+              <button className="sheet-link" disabled={wait > 0 || !!busy} onClick={() => sendCode()}>{wait > 0 ? `New code in ${wait}s` : "Send a new code"}</button>
             </div>
-          </form>}
+          </div>}
 
-          {step === "sent" && <div className="sheet-sent">
-            <div className="envelope" aria-hidden="true"><span className="env-back" /><span className="env-letter" /><span className="env-front" /></div>
-            <div className="sheet-row">
-              <button className="sheet-link" disabled={wait > 0 || !!busy} onClick={() => emailLink()}>{wait > 0 ? `Send again in ${wait}s` : "Send it again"}</button>
-              <button className="sheet-link" onClick={() => { setStep("start"); setError(""); }}>Use another email</button>
-            </div>
+          {step === "done" && <div className="sheet-done" aria-live="polite">
+            <svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="#16b877" /><path d="M28 49l13 13 27-28" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </div>}
 
           <p className="sheet-legal">By continuing you agree to the <Link href="/legal/terms" onClick={close}>Terms</Link> and <Link href="/legal/privacy" onClick={close}>Privacy Policy</Link>.</p>
