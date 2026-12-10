@@ -7,16 +7,15 @@ A model is written "provider:model-id". Providers:
 Change a job's model with an env var, e.g. FARI_MODEL_BUILD=moonshot:kimi-k3.1-pro
 
 Why these (Dec 2026, Terminal-Bench 4.0 on Vals.ai, same harness for every model: long, real engineering work in a terminal):
-  GPT-6.1 Sol   55.05%  $1.72 per task   <- best result per dollar among strong models
-  Kimi K3.1 Pro 63.64%  $4.57 per task   <- strongest model outside Anthropic; used for the last attempt
-  GPT-6.1 Terra 49.49%                   <- half Sol's price; plenty for short concept replies"""
+  Kimi K3.1 Pro 63.64%  $4.57 per task   <- strongest model outside Anthropic; Fari's default for every job
+  GPT-6.1 Sol   55.05%  $1.72 per task   <- cheaper per task; available with FARI_MODEL_BUILD=openai:gpt-6.1-sol
+  GPT-6.1 Terra 49.49%                   <- half Sol's price"""
 import os
 
-MODELS = {
-    "chat":   os.environ.get("FARI_MODEL_CHAT",   "openai:gpt-6.1-terra"),   # concept replies, short answers
-    "build":  os.environ.get("FARI_MODEL_BUILD",  "openai:gpt-6.1-sol"),     # the design agent: CAD, circuits, firmware, fixing failed gates
-    "rescue": os.environ.get("FARI_MODEL_RESCUE",
-                             "moonshot:kimi-k3.1-pro" if os.environ.get("MOONSHOT_API_KEY") else "openai:gpt-6.1-sol@max"),
+MODELS = {   # Kimi K3.1 Pro for every job: one key (MOONSHOT_API_KEY), strongest model outside Anthropic on Terminal-Bench 4.0
+    "chat":   os.environ.get("FARI_MODEL_CHAT",   "moonshot:kimi-k3.1-pro"),   # concept replies, short answers
+    "build":  os.environ.get("FARI_MODEL_BUILD",  "moonshot:kimi-k3.1-pro"),   # the design agent: CAD, circuits, firmware, fixing failed gates
+    "rescue": os.environ.get("FARI_MODEL_RESCUE", "moonshot:kimi-k3.1-pro"),   # third and last attempt (a fresh conversation)
 }
 # "@effort" sets the reasoning effort for OpenAI models (low, medium, high, xhigh, max). Default for the build agent: high.
 

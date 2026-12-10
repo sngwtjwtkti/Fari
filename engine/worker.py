@@ -1,5 +1,5 @@
 """Fari engine worker: takes jobs from the database queue and turns them into concepts and tested designs.
-Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, OPENAI_API_KEY, [MOONSHOT_API_KEY], [WORK_DIR], [FARI_MODEL_CHAT / _BUILD / _RESCUE]
+Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, MOONSHOT_API_KEY, [OPENAI_API_KEY], [WORK_DIR], [FARI_MODEL_CHAT / _BUILD / _RESCUE]
 Run:  python engine/worker.py            (loops forever; run as many as you like, jobs are claimed atomically)
       python engine/worker.py --once     (one job, then exit)
       python engine/worker.py --drain    (every waiting job, then exit; how the Modal deployment runs it)"""
@@ -130,8 +130,14 @@ def main():
             handle(job)
             rest("PATCH", f"jobs?id=eq.{job['id']}", json={"status": "done", "finished_at": now()})
         except Exception as e:
-            rest("PATCH", f"jobs?id=eq.{job['id']}", json={"status": "failed", "output": {"error": str(e)[:2000]}, "finished_at": now()})
             print("job failed", job["id"], e, flush=True)
+            if int(job.get("attempts") or 1) < 3:   # a passing hiccup (network, provider busy): try again shortly
+                rest("PATCH", f"jobs?id=eq.{job['id']}", json={"status": "queued", "output": {"error": str(e)[:2000]}})
+                time.sleep(20)
+            else:
+                rest("PATCH", f"jobs?id=eq.{job['id']}", json={"status": "failed", "output": {"error": str(e)[:2000]}, "finished_at": now()})
+                say(job["project_id"], "Something on our side stopped this step three times, so a person on the Fari team is taking it from here. "
+                                       "You don't need to do anything; you'll see the next update in this conversation.")
         if once: return
 
 if __name__ == "__main__":

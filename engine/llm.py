@@ -99,6 +99,7 @@ def text(spec, system, user):
         r = _openai().responses.create(model=model, instructions=system, input=[{"role": "user", "content": user}],
                                        reasoning={"effort": effort or "low"}, max_output_tokens=4000, store=False)
         return r.output_text
-    r = _compat(provider).chat.completions.create(model=model, max_tokens=4000,
+    # Kimi always thinks before answering, so leave room for the reasoning as well as the reply
+    r = _compat(provider).chat.completions.create(model=model, max_tokens=16000,
                                                   messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
     return r.choices[0].message.content or ""
