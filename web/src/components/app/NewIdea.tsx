@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const SPARKS = ["A night light that turns green when it's okay to get up", "A coffee scale that tells me when to stop pouring", "A cat feeder that only opens for the cat whose turn it is"];
@@ -19,8 +19,8 @@ export function NewIdea({ name }: { name: string }) {
     if (!r.ok) { setBusy(false); setError((await r.json().catch(() => ({}))).error || "That didn't start. Try again."); return; }
     router.push(`/make/${(await r.json()).id}`);
   }
-  const hour = new Date().getHours();
-  const hello = hour < 5 ? "Up late" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const [hello, setHello] = useState("Hi");
+  useEffect(() => { const h = new Date().getHours(); setHello(h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"); }, []);
   return (
     <section className="newbox" id="new">
       <h2 className="display">{hello}, {name.split(" ")[0]}. What should exist?</h2>
