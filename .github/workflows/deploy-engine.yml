@@ -1,0 +1,23 @@
+name: Deploy engine to Modal
+on:
+  push:
+    branches: [main]
+    paths: ["engine/**", "Dockerfile.worker", ".github/workflows/deploy-engine.yml"]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip until Modal is connected
+        if: env.MODAL_TOKEN_ID == ''
+        run: echo "Add MODAL_TOKEN_ID and MODAL_TOKEN_SECRET as repository secrets to deploy."
+      - uses: actions/setup-python@v5
+        if: env.MODAL_TOKEN_ID != ''
+        with: { python-version: "3.12" }
+      - name: Deploy
+        if: env.MODAL_TOKEN_ID != ''
+        run: pip install modal && modal deploy engine/modal_app.py

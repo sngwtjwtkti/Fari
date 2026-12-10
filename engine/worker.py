@@ -1,7 +1,8 @@
 """Fari engine worker: takes jobs from the database queue and turns them into concepts and tested designs.
 Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY, [WORK_DIR], [FARI_MODEL_CHAT / _BUILD / _RESCUE]
 Run:  python engine/worker.py            (loops forever; run as many as you like, jobs are claimed atomically)
-      python engine/worker.py --once     (one job, then exit)"""
+      python engine/worker.py --once     (one job, then exit)
+      python engine/worker.py --drain    (every waiting job, then exit; how the Modal deployment runs it)"""
 import json, os, re, shutil, subprocess, sys, time, mimetypes
 from datetime import datetime, timezone
 import requests
@@ -119,11 +120,11 @@ def handle(job):
 
 def main():
     if not (SB and KEY): sys.exit("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.")
-    once = "--once" in sys.argv
+    once, drain = "--once" in sys.argv, "--drain" in sys.argv
     while True:
         jobs = rest("POST", "rpc/claim_job", json={})
         if not jobs:
-            if once: return
+            if once or drain: return
             time.sleep(3); continue
         job = jobs[0]
         try:
