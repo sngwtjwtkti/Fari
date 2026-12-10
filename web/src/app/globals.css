@@ -108,3 +108,13 @@ img { max-width: 100%; display: block; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* desk runs */
+.deskrun { display: block; width: 100%; height: auto; overflow: visible; }
+.deskrun-top { fill: #18245a; }
+.deskrun-edge { fill: none; stroke: rgba(255, 211, 74, .7); stroke-width: .006; stroke-dasharray: .02 .014; }
+.deskrun-path { fill: none; stroke: #8f9bff; stroke-width: .009; stroke-linecap: round; stroke-linejoin: round; }
+.deskrun-start { fill: #8f9bff; }
+.deskrun-bot { fill: rgba(255, 255, 255, .1); stroke: #fff; stroke-width: .007; }
+.deskrun-core { fill: #fff; }
+
