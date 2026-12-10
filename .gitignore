@@ -11,3 +11,5 @@ engine/products/*/firmware/build/
 engine/products/*/twin/twin
 *.frd
 *.dat
+
+.netlify
