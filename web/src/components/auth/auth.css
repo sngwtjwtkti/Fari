@@ -2,29 +2,29 @@
 .auth { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); background: var(--paper); }
 .auth-side {
   position: sticky; top: 0; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
-  padding: 32px 48px 40px; color: #fff;
-  background: radial-gradient(90% 60% at 80% 30%, rgba(64, 86, 255, .42), transparent 62%), var(--lab); isolation: isolate;
+  padding: 32px 48px 40px; color: var(--ink);
+  background: radial-gradient(70% 50% at 80% 20%, var(--sun-w), transparent 62%), var(--lilac-w); isolation: isolate;
 }
-.auth-side::before {
+/* no grid */ .auth-side::before { display: none;
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background-image: linear-gradient(var(--lab-line) 1px, transparent 1px), linear-gradient(90deg, var(--lab-line) 1px, transparent 1px);
   background-size: 40px 40px; mask-image: linear-gradient(180deg, #000 30%, transparent 95%);
 }
 .auth-logo { align-self: flex-start; }
 .auth-big { font-size: clamp(46px, 5.4vw, 84px); margin: 0 0 20px; }
-.auth-lede { color: var(--lab-soft); font-size: 17px; max-width: 28em; margin: 0; }
-.auth-lede strong { color: var(--signal); font-weight: 600; }
-.auth-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: p; border-top: 1px solid var(--lab-line); }
-.auth-points li { counter-increment: p; display: grid; grid-template-columns: 36px 96px 1fr; align-items: baseline; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--lab-line); font-size: 14px; }
-.auth-points li::before { content: counter(p, decimal-leading-zero); color: var(--signal); font-variant-numeric: tabular-nums; font-weight: 600; }
-.auth-points strong { color: #fff; font-weight: 600; }
-.auth-points span { color: var(--lab-soft); }
-.auth-drawing { position: absolute; right: -30px; top: 76px; width: 300px; color: rgba(160, 176, 255, .22); z-index: -1; }
+.auth-lede { color: var(--ink-soft); font-size: 17px; max-width: 28em; margin: 0; }
+.auth-lede strong { color: var(--brand); font-weight: 700; }
+.auth-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: p; border-top: 1px solid var(--line); }
+.auth-points li { counter-increment: p; display: grid; grid-template-columns: 36px 96px 1fr; align-items: baseline; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.auth-points li::before { content: counter(p, decimal-leading-zero); color: var(--brand); font-variant-numeric: tabular-nums; font-weight: 600; }
+.auth-points strong { color: var(--ink); font-weight: 800; }
+.auth-points span { color: var(--ink-soft); }
+.auth-drawing { display: none; }
 @media (max-height: 820px) { .auth-drawing { display: none; } }
 
 .auth-main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 56px 28px; }
 .auth-card { width: min(420px, 100%); }
-.auth-card h1 { font: 800 34px/1.04 var(--font-archivo), sans-serif; font-stretch: 118%; letter-spacing: -.028em; margin: 0 0 10px; }
+.auth-card h1 { font: 800 38px/1.02 var(--font-display), sans-serif; letter-spacing: -.028em; margin: 0 0 10px; }
 .auth-card > p, .auth-sub { color: var(--ink-soft); margin: 0 0 28px; }
 .auth-sub a, .auth-switch a, .auth-legal a, .field-top a { color: var(--cobalt); font-weight: 600; text-decoration: none; }
 .auth-sub a:hover, .auth-switch a:hover, .auth-legal a:hover, .field-top a:hover { text-decoration: underline; }
@@ -41,7 +41,7 @@
 .field-top a { font-size: 13px; }
 .field label { font-size: 14px; font-weight: 600; }
 .field input {
-  width: 100%; height: 52px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; padding: 0 16px;
+  width: 100%; height: 54px; border-radius: 18px; border: 2px solid var(--line); background: #fff; padding: 0 16px;
   font: 500 16px var(--font-plex), sans-serif; color: var(--ink); outline: 0; transition: border-color .15s, box-shadow .15s;
 }
 .field input:focus { border-color: var(--cobalt); box-shadow: 0 0 0 4px var(--cobalt-wash); }

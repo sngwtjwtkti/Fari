@@ -15,13 +15,13 @@ const ROUTES = [
 export default function Contact() {
   return (
     <main>
-      <PageHero title={<>Talk to<br />a person.</>} lede="We read every message and usually reply within two business days." />
+      <PageHero title={<>Talk to{" "}<br />a person.</>} lede="We read every message and usually reply within two business days." />
       <section className="sec-tight">
         <div className="wrap contact">
           <Suspense><ContactForm /></Suspense>
           <aside className="contact-side">
             {ROUTES.map(([t, d, h]) => <Link key={t} href={h} className="route"><strong>{t}</strong><span>{d}</span></Link>)}
-            <p className="contact-co">Doorstep Labs LLC<br />Montana, USA</p>
+            <p className="contact-co">Doorstep Labs LLC{" "}<br />Montana, USA</p>
           </aside>
         </div>
       </section>

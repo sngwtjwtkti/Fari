@@ -26,7 +26,7 @@ export default function About() {
       </section>
       <section className="sec sec-dark">
         <div className="wrap">
-          <div className="section-head"><h2 className="display sec-title">What we<br />believe.</h2><p>Four rules every design on Fari follows.</p></div>
+          <div className="section-head"><h2 className="display sec-title">What we{" "}<br />believe.</h2><p>Four rules every design on Fari follows.</p></div>
           <div className="beliefs">{BELIEFS.map(([t, d], i) => <div key={t} className="belief"><span className="num">{String(i + 1).padStart(2, "0")}</span><h3>{t}</h3><p>{d}</p></div>)}</div>
         </div>
       </section>
@@ -44,7 +44,7 @@ export default function About() {
           </dl>
         </div>
       </section>
-      <Band title={<>Make the<br />first one.</>} />
+      <Band title={<>Make the{" "}<br />first one.</>} />
     </main>
   );
 }

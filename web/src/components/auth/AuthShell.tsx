@@ -12,7 +12,7 @@ export function AuthShell({ side, lede, children }: { side: React.ReactNode; led
   return (
     <main className="auth">
       <aside className="auth-side">
-        <Link href="/" aria-label="Fari home" className="auth-logo"><Logo size={26} tone="light" /></Link>
+        <Link href="/" aria-label="Fari home" className="auth-logo"><Logo size={26} /></Link>
         <div>
           <h2 className="display auth-big">{side}</h2>
           <p className="auth-lede">{lede}</p>

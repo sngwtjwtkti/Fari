@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StartButton } from "./StartButton";
 import { Drawing } from "./Drawing";
 import { fmtDate, type Post } from "@/lib/content/blog";
 import type { QA } from "@/lib/content/help";
@@ -39,7 +40,7 @@ export function Band({ title, text, href = "/signup", label = "Start making" }: 
           <h2 className="display">{title}</h2>
           {text && <p>{text}</p>}
         </div>
-        <Link href={href} className="btn band-btn">{label}<span className="fold-key" aria-hidden="true" /></Link>
+        {href === "/signup" ? <StartButton className="btn band-btn">{label}</StartButton> : <Link href={href} className="btn band-btn">{label}</Link>}
       </div>
     </section>
   );

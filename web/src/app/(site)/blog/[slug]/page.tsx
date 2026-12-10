@@ -39,7 +39,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           <div className="posts">{more.map((p, i) => <PostCard key={p.slug} post={p} i={i} />)}</div>
         </div>
       </section>
-      <Band title={<>Make something<br />worth proving.</>} />
+      <Band title={<>Make something{" "}<br />worth proving.</>} />
     </main>
   );
 }

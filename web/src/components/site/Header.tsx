@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { openAuth } from "@/lib/authSheet";
 
 type Item = { href: string; label: string; desc: string };
 type Menu = { label: string; href?: string; items?: Item[] };
@@ -15,7 +16,7 @@ const MENUS: Menu[] = [
     { href: "/make/demo", label: "Example project", desc: "Open Sunseeker and look around" },
     { href: "/pricing", label: "Pricing", desc: "Free to start, plans from $29" },
   ] },
-  { label: "Explore", href: "/explore" },
+  { label: "Ideas", href: "/explore" },
   { label: "Pricing", href: "/pricing" },
   { label: "Resources", items: [
     { href: "/blog", label: "Blog", desc: "How things get designed and made" },
@@ -59,12 +60,12 @@ export function Header() {
 
   const cta = signedIn
     ? <Link href="/make" className="btn btn-s hdr-cta">Your things</Link>
-    : <><Link href="/signin" className="hdr-link hdr-signin">Sign in</Link><Link href="/signup" className="btn btn-s hdr-cta">Start making</Link></>;
+    : <><button className="hdr-link hdr-signin" onClick={() => openAuth({ mode: "signin" })}>Sign in</button><button className="btn btn-s hdr-cta" onClick={() => openAuth({ mode: "signup" })}>Start making</button></>;
 
   return (
     <header className={`hdr${solid ? " hdr-solid" : ""}${drawer ? " hdr-open" : ""}`}>
       <div className="hdr-in">
-        <Link href="/" aria-label="Fari home" className="hdr-logo"><Logo size={26} tone="light" /></Link>
+        <Link href="/" aria-label="Fari home" className="hdr-logo"><Logo size={26} /></Link>
         <nav ref={navRef} className="hdr-nav" aria-label="Main">
           {MENUS.map((m) => m.items ? (
             <div key={m.label} className="hdr-menu" onMouseEnter={() => setOpen(m.label)} onMouseLeave={() => setOpen(null)}>
@@ -103,7 +104,7 @@ export function Header() {
           </div>
           <div className="drawer-cta">
             {signedIn ? <Link href="/make" className="btn btn-cobalt">Your things</Link>
-              : <><Link href="/signup" className="btn btn-cobalt">Start making</Link><Link href="/signin" className="btn btn-ghost">Sign in</Link></>}
+              : <><button className="btn btn-brand" onClick={() => { setDrawer(false); openAuth({ mode: "signup" }); }}>Start making</button><button className="btn btn-ghost" onClick={() => { setDrawer(false); openAuth({ mode: "signin" }); }}>Sign in</button></>}
           </div>
         </div>
       )}

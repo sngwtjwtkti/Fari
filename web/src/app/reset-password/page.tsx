@@ -27,7 +27,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <AuthShell side={<>New<br />password.</>} lede={<>Pick something long. A short sentence works better than a clever word.</>}>
+    <AuthShell side={<>New{" "}<br />password.</>} lede={<>Pick something long. A short sentence works better than a clever word.</>}>
       {ready === false ? (
         <div>
           <h1>This link has expired</h1>

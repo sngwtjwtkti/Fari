@@ -13,7 +13,7 @@ export async function AppHeader({ current }: { current?: "things" | "account" })
   return (
     <header className="app-top">
       <div className="app-top-l">
-        <Link href="/" aria-label="Fari home"><Logo size={24} tone="light" /></Link>
+        <Link href="/" aria-label="Fari home"><Logo size={24} /></Link>
         <nav aria-label="App">
           <Link href="/make" aria-current={current === "things" ? "page" : undefined}>Your things</Link>
           <Link href="/explore">Explore</Link>

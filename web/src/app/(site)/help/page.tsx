@@ -7,7 +7,7 @@ export const metadata = { title: "Help center", description: "Answers about desi
 export default function Help() {
   return (
     <main>
-      <PageHero title={<>How can we<br />help?</>} lede="Answers to the questions people ask most. Still stuck? A person will help." />
+      <PageHero title={<>How can we{" "}<br />help?</>} lede="Answers to the questions people ask most. Still stuck? A person will help." />
       <section className="sec-tight">
         <div className="wrap"><HelpSearch /></div>
       </section>
