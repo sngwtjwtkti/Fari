@@ -6,7 +6,7 @@ How work reaches it:
   3. `run` boots the full engine image, works through every waiting job, saves the work folders, and exits.
   4. `sweep` does the same check every 10 minutes, in case a kick was ever missed.
 
-Secrets: one Modal secret named "fari" with SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, OPENAI_API_KEY (and optionally MOONSHOT_API_KEY).
+Secrets: one Modal secret named "fari" with SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, MOONSHOT_API_KEY (Kimi).
 Deploy:  modal deploy engine/modal_app.py   (GitHub Actions does this on every push to main)."""
 import os
 from pathlib import Path
