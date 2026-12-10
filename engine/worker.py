@@ -1,5 +1,5 @@
 """Fari engine worker: takes jobs from the database queue and turns them into concepts and tested designs.
-Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, MOONSHOT_API_KEY, [OPENAI_API_KEY], [WORK_DIR], [FARI_MODEL_CHAT / _BUILD / _RESCUE]
+Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, OPENAI_API_KEY, [MOONSHOT_API_KEY], [WORK_DIR], [FARI_MODEL_CHAT / _BUILD / _RESCUE]
 Run:  python engine/worker.py            (loops forever; run as many as you like, jobs are claimed atomically)
       python engine/worker.py --once     (one job, then exit)
       python engine/worker.py --drain    (every waiting job, then exit; how the Modal deployment runs it)"""
