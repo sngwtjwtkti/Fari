@@ -18,7 +18,7 @@ export function AuthLanding({ mode }: { mode: "signin" | "signup" }) {
     const starting = next.startsWith("/make/new");
     openAuth({
       mode, next, closeTo: "/",
-      error: params.get("error") === "link" ? "That sign-in link has expired or was already used. Ask for a new one below." : undefined,
+      error: params.get("error") === "link" ? "That sign-in didn't finish. Try again below." : undefined,
       note: starting ? "Your idea is saved. Sign in and Fari starts on it right away." : undefined,
     });
   }, [mode, params]);
