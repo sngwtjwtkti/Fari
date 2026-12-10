@@ -1,0 +1,3 @@
+-- Applied to the live project as migration "plans_orders" (see Supabase migration history).
+-- Plans and design allowance on profiles; orders fields for Stripe; consume_design / request_design;
+-- chat trigger: first message = free concept, later messages need a plan.

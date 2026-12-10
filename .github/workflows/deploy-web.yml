@@ -26,3 +26,14 @@ jobs:
       - name: Build and deploy
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: npm ci && npm run cf:deploy
+      - name: Send server secrets to Cloudflare
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          for n in STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET SUPABASE_SECRET_KEY; do
+            v="${!n}"
+            if [ -n "$v" ]; then printf '%s' "$v" | npx wrangler secret put "$n" >/dev/null && echo "set $n"; else echo "skip $n (not set)"; fi
+          done

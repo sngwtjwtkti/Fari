@@ -21,10 +21,10 @@ export async function middleware(req: NextRequest) {
     const url = req.nextUrl.clone(); url.pathname = safeNext(req.nextUrl.searchParams.get("next")); url.search = "";
     return NextResponse.redirect(url);
   }
-  if (!user && ((p.startsWith("/make") && p !== "/make/demo") || p.startsWith("/account"))) {
+  if (!user && ((p.startsWith("/make") && p !== "/make/demo") || p.startsWith("/account") || p.startsWith("/orders") || p.startsWith("/billing"))) {
     const url = req.nextUrl.clone(); url.pathname = "/signin"; url.searchParams.set("next", p);
     return NextResponse.redirect(url);
   }
   return res;
 }
-export const config = { matcher: ["/make/:path*", "/account/:path*", "/signin", "/signup", "/api/:path*", "/auth/:path*"] };
+export const config = { matcher: ["/make/:path*", "/account/:path*", "/orders/:path*", "/billing/:path*", "/signin", "/signup", "/api/:path*", "/auth/:path*"] };

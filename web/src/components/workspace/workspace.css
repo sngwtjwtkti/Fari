@@ -194,3 +194,21 @@
   .film button { width: 54px; height: 42px; }
   .stage-badge { height: 36px; font-size: 13px; padding: 0 12px 0 10px; }
 }
+
+/* product actions */
+.ws-cta, .msg-upgrade { background: linear-gradient(140deg, var(--sun-w), var(--pink-w)); border-radius: 20px; padding: 16px; color: var(--ink); }
+.ws-cta { display: grid; gap: 8px; margin: 6px 0; }
+.ws-cta p, .msg-upgrade p { margin: 0; color: var(--ink-soft) !important; font-size: 14px; }
+.ws-cta .btn { justify-self: start; }
+.msg-upgrade .msg-who { color: var(--ink-soft); }
+.ws-up { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.ws-up .btn-ghost { color: var(--ink); }
+.pmenu { position: relative; }
+.pmenu-btn { width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; background: rgba(255,255,255,.12); color: inherit; }
+.pmenu-btn:hover { background: rgba(255,255,255,.22); }
+.pmenu-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: 200px; padding: 6px; border-radius: 18px; background: #fff; box-shadow: var(--shadow-float); display: grid; }
+.pmenu-pop a, .pmenu-pop button { text-align: left; padding: 10px 12px; border-radius: 12px; border: 0; background: none; cursor: pointer; font: 600 14px var(--font-body), sans-serif; color: var(--ink); text-decoration: none; }
+.pmenu-pop a:hover, .pmenu-pop button:hover { background: var(--bg); }
+.pmenu-pop .danger { color: var(--fail); }
+.ws-actions .pay { display: inline-grid; }
+.ws-actions .pay-err { position: absolute; right: 16px; top: 64px; background: #fff; padding: 8px 12px; border-radius: 12px; box-shadow: var(--shadow-lift); }
