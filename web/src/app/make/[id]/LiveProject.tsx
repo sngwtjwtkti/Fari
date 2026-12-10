@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Workspace } from "@/components/workspace/Workspace";
+import { DesignIt, OrderButton, ProjectMenu, Upgrade } from "@/components/workspace/ProjectActions";
 import type { Check, Message, Part, ProjectView, Stage } from "@/lib/types";
 
 type Row = Record<string, unknown>;
@@ -47,7 +48,7 @@ export function LiveProject({ id }: { id: string }) {
   // files live in a private bucket: sign short-lived links for what we show
   useEffect(() => {
     const files = (version?.files ?? {}) as Record<string, string | string[]>;
-    const paths = [...((files.images as string[]) ?? []), files.model, files.build_sheet].filter(Boolean) as string[];
+    const paths = [...((files.images as string[]) ?? []), files.model, files.build_sheet, files.firmware, files.step, files.stl].filter(Boolean) as string[];
     const cover = project?.cover_path as string | undefined;
     if (cover && !paths.includes(cover)) paths.unshift(cover);
     if (!paths.length) return;
@@ -78,9 +79,22 @@ export function LiveProject({ id }: { id: string }) {
     priceNote: project.price_cents ? undefined : project.price_low_cents ? "Range from the concept. The exact price comes with the tested design." : undefined,
     images: imgs.map((p, i) => ({ src: urls[p], alt: `${project.title} view ${i + 1}` })),
     model: files.model ? urls[files.model as string] : undefined,
-    checks: gates.checks ?? [], parts: graph.bom ?? [], messages,
+    checks: gates.checks ?? [], messages,
+    parts: (graph.bom ?? []).map((b) => ({ ...b, unit: typeof b.unit === "number" ? `$${(b.unit as number).toFixed(2)}` : b.unit })),
     buildSheet: files.build_sheet ? urls[files.build_sheet as string] : undefined,
   };
   const working = job && (job.status === "queued" || job.status === "running") ? WORKING[job.kind as string] : null;
-  return <Workspace p={view} onSend={send} working={working} />;
+  const fileList = [
+    files.model && urls[files.model as string] && { label: "3D model", note: "GLB, opens in any 3D viewer", href: urls[files.model as string] },
+    files.build_sheet && urls[files.build_sheet as string] && { label: "Build sheet", note: "Parts, wiring, test results and assembly steps", href: urls[files.build_sheet as string] },
+    ...imgs.map((p, i) => ({ label: `Render ${i + 1}`, note: "High-resolution image", href: urls[p] })),
+  ].filter(Boolean) as { label: string; note: string; href: string }[];
+  const actions = {
+    order: view.stage === "ready" && view.price ? <OrderButton id={id} partsCents={view.price} /> : undefined,
+    designIt: <DesignIt id={id} />,
+    upgrade: <Upgrade />,
+    files: fileList,
+    menu: <ProjectMenu id={id} title={view.title} />,
+  };
+  return <Workspace p={view} onSend={send} working={working} actions={actions} />;
 }

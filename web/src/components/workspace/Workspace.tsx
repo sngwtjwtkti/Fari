@@ -18,8 +18,10 @@ type Tab = "proof" | "parts" | "build";
 
 const money = (cents?: number) => (cents == null ? "" : `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 
-export function Workspace({ p, onSend, working, readOnlyNote }: {
-  p: ProjectView; onSend?: (text: string) => Promise<boolean>; working?: string | null; readOnlyNote?: string;
+export type WorkspaceActions = { order?: React.ReactNode; designIt?: React.ReactNode; upgrade?: React.ReactNode; files?: { label: string; note: string; href: string }[]; menu?: React.ReactNode };
+
+export function Workspace({ p, onSend, working, readOnlyNote, actions }: {
+  p: ProjectView; onSend?: (text: string) => Promise<boolean>; working?: string | null; readOnlyNote?: string; actions?: WorkspaceActions;
 }) {
   const [draft, setDraft] = useState("");
   const [sendError, setSendError] = useState("");
@@ -63,7 +65,8 @@ export function Workspace({ p, onSend, working, readOnlyNote }: {
         </div>
         <div className="ws-actions">
           {price && <span className="ws-price num"><span>Price</span>{price}</span>}
-          <button className="btn btn-signal btn-s" disabled title="Ordering opens once printing and assembly are quoted">Order</button>
+          {actions?.menu}
+          {actions?.order ?? <button className="btn btn-signal btn-s" disabled title="Ordering opens once the design passes every check">Order</button>}
         </div>
       </header>
 
@@ -81,11 +84,13 @@ export function Workspace({ p, onSend, working, readOnlyNote }: {
             {p.messages.map((m) => m.role === "user" ? (
               <p key={m.id} className="msg-user">{m.body}</p>
             ) : (
-              <div key={m.id} className="msg-fari">
+              <div key={m.id} className={`msg-fari${m.kind === "upgrade" ? " msg-upgrade" : ""}`}>
                 <span className="msg-who"><Mark size={14} />Fari</span>
                 <p>{m.body}</p>
+                {m.kind === "upgrade" && actions?.upgrade}
               </div>
             ))}
+            {p.stage === "concept" && !working && actions?.designIt}
             {working && (
               <div className="msg-fari msg-working" aria-live="polite">
                 <span className="msg-who"><Mark size={14} className="folding" />Fari is working</span>
@@ -232,7 +237,13 @@ export function Workspace({ p, onSend, working, readOnlyNote }: {
 
             {tab === "build" && (
               <div role="tabpanel" id="p-build" aria-labelledby="t-build">
-                {p.buildSheet ? (
+                {actions?.files?.length ? actions.files.map((f) => (
+                  <a key={f.label} className="file" href={f.href} download target="_blank" rel="noreferrer">
+                    <span className="file-icon" aria-hidden="true"><Mark size={20} tone="white" /></span>
+                    <span className="file-text"><strong>{f.label}</strong><span>{f.note}</span></span>
+                    <span className="file-get">Download</span>
+                  </a>
+                )) : p.buildSheet ? (
                   <a className="file" href={p.buildSheet} download>
                     <span className="file-icon" aria-hidden="true"><Mark size={20} tone="white" /></span>
                     <span className="file-text"><strong>Build sheet</strong><span>Parts, wiring, test results and assembly steps</span></span>

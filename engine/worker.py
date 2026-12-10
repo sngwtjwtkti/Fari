@@ -61,7 +61,14 @@ def do_concept(job, project):
         "title": c["title"][:60], "stage": "designing",
         "price_low_cents": int(c["price_low_usd"] * 100), "price_high_cents": int(c["price_high_usd"] * 100)})
     say(project["id"], c["reply"] + (("\n\n" + c["impossible"]) if c.get("impossible") else ""), kind="concept")
-    rest("POST", "jobs", json={"project_id": project["id"], "kind": "build", "input": {}})
+    if c.get("impossible"): return
+    # The full design uses one design from the person's plan; on Free, offer the plans instead.
+    if rest("POST", "rpc/consume_design", json={"p_owner": project["owner"]}):
+        rest("POST", "jobs", json={"project_id": project["id"], "kind": "build", "input": {}})
+    else:
+        rest("PATCH", f"projects?id=eq.{project['id']}", json={"stage": "concept"})
+        say(project["id"], "That's the concept. The next step is the full design: real parts, 3D model, firmware and every test, with an exact price. "
+            "Full designs are part of the paid plans, from $29 a month. Pick a plan and I'll start right away.", kind="upgrade")
 
 def run_agent(project, brief, out, model):
     r = subprocess.run([sys.executable, os.path.join(ENGINE, "agent.py"), brief, out, "--model", model], capture_output=True, text=True, timeout=6 * 3600)

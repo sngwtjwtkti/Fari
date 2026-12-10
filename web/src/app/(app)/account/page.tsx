@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { AppHeader } from "@/components/app/AppHeader";
 import { supabaseServer } from "@/lib/supabase/server";
 import { NameForm, EmailForm, DeleteForm } from "./forms";
 import "@/components/auth/auth.css";
+import "@/components/app/app.css";
 
 export const metadata = { title: "Account settings" };
 
@@ -15,8 +15,7 @@ export default async function Account() {
   const since = new Date(profile?.created_at || user.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" });
   return (
     <>
-      <AppHeader current="account" />
-      <main className="settings">
+      <main className="settings settings-in">
         <h1 className="display">Account</h1>
         <p className="settings-lede">Signed in as {user.email}. Making things since {since}.</p>
 
@@ -24,7 +23,7 @@ export default async function Account() {
         <section className="panel"><div><h2>Email</h2><p className="panel-desc">Where your sign-in codes, order updates and receipts go.</p></div><EmailForm current={user.email || ""} /></section>
         <section className="panel">
           <div><h2>Plan</h2><p className="panel-desc">What you can design each month.</p></div>
-          <div className="plan-card"><div><strong>Free</strong><span>Unlimited concepts. Paid plans add full designs and testing.</span></div><Link href="/pricing" className="btn btn-ink btn-s">See plans</Link></div>
+          <div className="plan-card"><div><strong>Plan &amp; billing</strong><span>Your plan, designs left, invoices.</span></div><Link href="/billing" className="btn btn-ink btn-s">Open</Link></div>
         </section>
         <section className="panel"><div><h2>Sign out</h2><p className="panel-desc">Signs you out on this device.</p></div>
           <form action="/auth/signout" method="post"><button className="btn btn-ghost btn-s" type="submit">Sign out</button></form></section>
