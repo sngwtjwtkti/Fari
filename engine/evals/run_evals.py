@@ -1,5 +1,5 @@
 """Repeatability: run every brief N times from scratch and report pass rate, time and model cost.
-Usage: python evals/run_evals.py [N] [brief_id ...]   (needs ANTHROPIC_API_KEY)"""
+Usage: python evals/run_evals.py [N] [brief_id ...]   (needs OPENAI_API_KEY)"""
 import json, os, subprocess, sys, time
 E = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 10
