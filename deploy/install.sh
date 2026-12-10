@@ -21,10 +21,12 @@ if [ ! -s "$ENV" ]; then
   read -rp  "Supabase URL [https://grmnqmtczjjpskbdyciu.supabase.co]: " SBURL < /dev/tty
   SBURL="${SBURL:-https://grmnqmtczjjpskbdyciu.supabase.co}"
   read -rsp "Supabase service role key: " SBKEY < /dev/tty; echo
-  read -rsp "Anthropic API key: " AKEY < /dev/tty; echo
+  read -rsp "OpenAI API key: " AKEY < /dev/tty; echo
+  read -rsp "Kimi (Moonshot) API key, optional - press Enter to skip: " MKEY < /dev/tty; echo
   [ -n "$SBKEY" ] && [ -n "$AKEY" ] || { echo "Both keys are needed. Run this again."; exit 1; }
   umask 077
-  printf 'SUPABASE_URL=%s\nSUPABASE_SERVICE_ROLE_KEY=%s\nANTHROPIC_API_KEY=%s\n' "$SBURL" "$SBKEY" "$AKEY" > "$ENV"
+  printf 'SUPABASE_URL=%s\nSUPABASE_SERVICE_ROLE_KEY=%s\nOPENAI_API_KEY=%s\n' "$SBURL" "$SBKEY" "$AKEY" > "$ENV"
+  [ -n "$MKEY" ] && printf 'MOONSHOT_API_KEY=%s\n' "$MKEY" >> "$ENV"
 else
   echo "Keys already saved in $ENV (delete that file to enter new ones)."
 fi

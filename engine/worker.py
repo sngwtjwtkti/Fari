@@ -1,5 +1,5 @@
 """Fari engine worker: takes jobs from the database queue and turns them into concepts and tested designs.
-Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY, [WORK_DIR], [FARI_MODEL_CHAT / _BUILD / _RESCUE]
+Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, OPENAI_API_KEY, [MOONSHOT_API_KEY], [WORK_DIR], [FARI_MODEL_CHAT / _BUILD / _RESCUE]
 Run:  python engine/worker.py            (loops forever; run as many as you like, jobs are claimed atomically)
       python engine/worker.py --once     (one job, then exit)
       python engine/worker.py --drain    (every waiting job, then exit; how the Modal deployment runs it)"""
@@ -41,10 +41,9 @@ def upload(path_local, key):
                                    "content-type": mimetypes.guess_type(path_local)[0] or "application/octet-stream"})
     r.raise_for_status(); return key
 
-def claude(system, messages, max_tokens=2000, model=None):
-    import anthropic
-    r = anthropic.Anthropic().messages.create(model=model or MODELS["chat"], max_tokens=max_tokens, system=system, messages=messages)
-    return "".join(b.text for b in r.content if b.type == "text")
+def ask(system, user, model=None):
+    import llm
+    return llm.text(model or MODELS["chat"], system, user)
 
 CONCEPT_SYSTEM = open(os.path.join(ENGINE, "METHOD.md")).read() + """
 
@@ -56,7 +55,7 @@ You are answering the person's first message with a CONCEPT, before any detailed
 
 def do_concept(job, project):
     msgs = rest("GET", f"messages?project_id=eq.{project['id']}&order=created_at")
-    text = claude(CONCEPT_SYSTEM, [{"role": "user", "content": msgs[-1]["body"]}])
+    text = ask(CONCEPT_SYSTEM, msgs[-1]["body"])
     c = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
     rest("PATCH", f"projects?id=eq.{project['id']}", json={
         "title": c["title"][:60], "stage": "designing",
