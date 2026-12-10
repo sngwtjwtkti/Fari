@@ -11,6 +11,8 @@ RUN curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/inst
     && arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json \
     && arduino-cli core update-index && arduino-cli core install esp32:esp32@4.0.0
 ENV ARDUINO_CLI=/usr/local/bin/arduino-cli WORK_DIR=/work
+# Modal finds the interpreter as "python"; Ubuntu only ships "python3"
+RUN ln -sf /usr/bin/python3 /usr/local/bin/python && python --version
 WORKDIR /app
 COPY engine /app/engine
 RUN mkdir -p /work
