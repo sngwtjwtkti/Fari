@@ -28,6 +28,8 @@ export function PromptBox() {
       ta.current?.focus({ preventScroll: true });
     };
     window.addEventListener("fari:idea", onIdea);
+    const fromUrl = new URLSearchParams(location.search).get("idea");
+    if (fromUrl) { setText(fromUrl.slice(0, 2000)); history.replaceState(null, "", location.pathname + location.hash); }
     return () => { clearInterval(id); window.removeEventListener("fari:idea", onIdea); };
   }, []);
 
@@ -38,7 +40,7 @@ export function PromptBox() {
     const { data: { user } } = await supabaseBrowser().auth.getUser();
     if (!user) {
       sessionStorage.setItem("fari:brief", brief);
-      router.push("/signin?next=/make/new");
+      router.push("/signup?next=/make/new");
       return;
     }
     const r = await fetch("/api/projects", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ brief }) });

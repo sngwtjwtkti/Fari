@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { AppHeader } from "@/components/app/AppHeader";
 import { supabaseServer } from "@/lib/supabase/server";
 import "../account.css";
 
@@ -18,10 +18,7 @@ export default async function Projects() {
   const { data: projects } = await supabase.from("projects").select("id,title,stage,updated_at").order("updated_at", { ascending: false });
   return (
     <>
-      <header className="acct-top">
-        <Link href="/" aria-label="Fari home"><Logo size={26} tone="light" /></Link>
-        <Link href="/#top" className="btn btn-s btn-new">New idea</Link>
-      </header>
+      <AppHeader current="things" />
       <main className="things">
         <div className="things-head">
           <h1 className="display">Your things</h1>

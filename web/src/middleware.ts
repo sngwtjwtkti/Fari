@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "@/lib/auth";
 
 // Keeps the Supabase session fresh and sends signed-out visitors of /make/<id> to sign in.
 export async function middleware(req: NextRequest) {
@@ -16,10 +17,14 @@ export async function middleware(req: NextRequest) {
   });
   const { data: { user } } = await supabase.auth.getUser();
   const p = req.nextUrl.pathname;
-  if (!user && p.startsWith("/make") && p !== "/make/demo") {
+  if (user && (p === "/signin" || p === "/signup")) {
+    const url = req.nextUrl.clone(); url.pathname = safeNext(req.nextUrl.searchParams.get("next")); url.search = "";
+    return NextResponse.redirect(url);
+  }
+  if (!user && ((p.startsWith("/make") && p !== "/make/demo") || p.startsWith("/account"))) {
     const url = req.nextUrl.clone(); url.pathname = "/signin"; url.searchParams.set("next", p);
     return NextResponse.redirect(url);
   }
   return res;
 }
-export const config = { matcher: ["/make/:path*", "/api/:path*", "/auth/:path*"] };
+export const config = { matcher: ["/make/:path*", "/account/:path*", "/signin", "/signup", "/api/:path*", "/auth/:path*"] };
