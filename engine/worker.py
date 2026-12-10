@@ -1,0 +1,135 @@
+"""Fari engine worker: takes jobs from the database queue and turns them into concepts and tested designs.
+Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY, [ENGINE_MODEL], [WORK_DIR]
+Run:  python engine/worker.py            (loops forever; run as many as you like, jobs are claimed atomically)
+      python engine/worker.py --once     (one job, then exit)"""
+import json, os, re, shutil, subprocess, sys, time, mimetypes
+from datetime import datetime, timezone
+import requests
+
+ENGINE = os.path.dirname(os.path.abspath(__file__))
+SB = os.environ.get("SUPABASE_URL", "").rstrip("/")
+KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+MODEL = os.environ.get("ENGINE_MODEL", "claude-opus-5-5")
+WORK = os.environ.get("WORK_DIR", os.path.join(ENGINE, "work"))
+H = {"apikey": KEY, "Authorization": f"Bearer {KEY}", "content-type": "application/json"}
+
+# plain-language names for the gates, as the person sees them
+GATE_TEXT = {
+    "design rules": ("Design rules", "Power, voltages, pins, boot safety"),
+    "fit": ("Everything fits", "Every part checked against every other"),
+    "physics": ("Physics", "Torque, stopping, tipping, power"),
+    "strength": ("Strong enough", "Stress simulation of the body"),
+    "firmware compiles": ("Firmware", "Built for the real chip, all warnings on"),
+    "digital twin": ("Works in simulation", "Hundreds of randomized runs"),
+}
+
+def now(): return datetime.now(timezone.utc).isoformat()
+
+def rest(method, path, **kw):
+    r = requests.request(method, f"{SB}/rest/v1/{path}", headers={**H, "Prefer": "return=representation"}, timeout=60, **kw)
+    r.raise_for_status(); return r.json() if r.text else None
+
+def say(project_id, body, kind="text", data=None):
+    rest("POST", "messages", json={"project_id": project_id, "role": "fari", "kind": kind, "body": body, "data": data or {}})
+
+def upload(path_local, key):
+    with open(path_local, "rb") as f:
+        r = requests.post(f"{SB}/storage/v1/object/project-files/{key}", data=f, timeout=300,
+                          headers={"apikey": KEY, "Authorization": f"Bearer {KEY}", "x-upsert": "true",
+                                   "content-type": mimetypes.guess_type(path_local)[0] or "application/octet-stream"})
+    r.raise_for_status(); return key
+
+def claude(system, messages, max_tokens=2000):
+    import anthropic
+    r = anthropic.Anthropic().messages.create(model=MODEL, max_tokens=max_tokens, system=system, messages=messages)
+    return "".join(b.text for b in r.content if b.type == "text")
+
+CONCEPT_SYSTEM = open(os.path.join(ENGINE, "METHOD.md")).read() + """
+
+You are answering the person's first message with a CONCEPT, before any detailed design. Reply with JSON only:
+{"title": short product name (2-3 words, original, never Hebrew),
+ "reply": 3-5 plain sentences to the person: what you'll make and how it works, the assumptions you made (labelled as assumptions), and that the full design and tests come next,
+ "price_low_usd": number, "price_high_usd": number   (parts + making, honest range),
+ "impossible": null or one sentence if physics, law or safety rules it out, followed by the closest version that works}"""
+
+def do_concept(job, project):
+    msgs = rest("GET", f"messages?project_id=eq.{project['id']}&order=created_at")
+    text = claude(CONCEPT_SYSTEM, [{"role": "user", "content": msgs[-1]["body"]}])
+    c = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
+    rest("PATCH", f"projects?id=eq.{project['id']}", json={
+        "title": c["title"][:60], "stage": "designing",
+        "price_low_cents": int(c["price_low_usd"] * 100), "price_high_cents": int(c["price_high_usd"] * 100)})
+    say(project["id"], c["reply"] + (("\n\n" + c["impossible"]) if c.get("impossible") else ""), kind="concept")
+    rest("POST", "jobs", json={"project_id": project["id"], "kind": "build", "input": {}})
+
+def run_agent(project, brief, out):
+    r = subprocess.run([sys.executable, os.path.join(ENGINE, "agent.py"), brief, out, "--model", MODEL], capture_output=True, text=True, timeout=6 * 3600)
+    return r.returncode == 0
+
+def publish(project, out):
+    prev = rest("GET", f"versions?project_id=eq.{project['id']}&select=number&order=number.desc&limit=1")
+    n = (prev[0]["number"] + 1) if prev else 1
+    base = f"{project['id']}/v{n}"
+    files = {"images": []}
+    for f in sorted(os.listdir(out)):
+        p = os.path.join(out, f)
+        if f.startswith("render") and f.endswith((".webp", ".png", ".jpg")):
+            files["images"].append(upload(p, f"{base}/{f}"))
+        elif f.endswith(".glb"): files["model"] = upload(p, f"{base}/{f}")
+        elif f == "BUILD.md": files["build_sheet"] = upload(p, f"{base}/{f}")
+    report = json.load(open(os.path.join(out, "gates_report.json")))
+    checks = [{"name": GATE_TEXT.get(g["gate"], (g["gate"],))[0], "plain": GATE_TEXT.get(g["gate"], ("", ""))[1],
+               "result": "Passed" if g["pass"] else "Not passed", "pass": g["pass"], "detail": (g["detail"] or [""])[0][:140]}
+              for g in report["gates"]]
+    graph = json.load(open(os.path.join(out, "graph.json")))
+    rest("POST", "versions", json={"project_id": project["id"], "number": n, "graph": graph, "files": files,
+                                    "gates": {"checks": checks, "raw": report}, "result": "pass" if report["result"] == "PASS" else "fail"})
+    upd = {"stage": "ready" if report["result"] == "PASS" else "checking"}
+    if files["images"]: upd["cover_path"] = files["images"][0]
+    if graph.get("price_usd"): upd["price_cents"] = int(graph["price_usd"] * 100)
+    rest("PATCH", f"projects?id=eq.{project['id']}", json=upd)
+    return report["result"] == "PASS"
+
+def do_build(job, project, revise=False):
+    out = os.path.join(WORK, project["id"])
+    if not revise and os.path.isdir(out): shutil.rmtree(out)
+    msgs = rest("GET", f"messages?project_id=eq.{project['id']}&order=created_at")
+    convo = "\n".join(f"{'Person' if m['role'] == 'user' else 'Fari'}: {m['body']}" for m in msgs)
+    brief = project["brief"] if not revise else f"Existing design is in this folder. Conversation so far:\n{convo}\n\nApply the person's latest request, then pass every gate again."
+    ok = run_agent(project, brief, out)
+    passed = os.path.exists(os.path.join(out, "gates_report.json")) and publish(project, out)
+    if ok and passed:
+        say(project["id"], "Designed and tested. Every check passed: the results are next to the pictures, and the exact parts list and price are below them.", kind="checks")
+    else:
+        say(project["id"], "I haven't got every check passing yet, so I'm not showing you a design that might fail. I'm continuing to work on it.", kind="checks")
+        tries = int(job["input"].get("tries", 0)) + 1
+        if tries < 3:
+            rest("POST", "jobs", json={"project_id": project["id"], "kind": "revise", "input": {"retry_of": job["id"], "tries": tries}})
+        else:
+            say(project["id"], "This one needs a person on our team to look at it. We'll message you here as soon as it passes every check.")
+
+def handle(job):
+    project = rest("GET", f"projects?id=eq.{job['project_id']}")[0]
+    if job["kind"] == "concept": do_concept(job, project)
+    elif job["kind"] == "build": do_build(job, project)
+    else: do_build(job, project, revise=True)
+
+def main():
+    if not (SB and KEY): sys.exit("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.")
+    once = "--once" in sys.argv
+    while True:
+        jobs = rest("POST", "rpc/claim_job", json={})
+        if not jobs:
+            if once: return
+            time.sleep(3); continue
+        job = jobs[0]
+        try:
+            handle(job)
+            rest("PATCH", f"jobs?id=eq.{job['id']}", json={"status": "done", "finished_at": now()})
+        except Exception as e:
+            rest("PATCH", f"jobs?id=eq.{job['id']}", json={"status": "failed", "output": {"error": str(e)[:2000]}, "finished_at": now()})
+            print("job failed", job["id"], e, flush=True)
+        if once: return
+
+if __name__ == "__main__":
+    main()

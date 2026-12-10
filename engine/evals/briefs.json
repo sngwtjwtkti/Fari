@@ -1,0 +1,7 @@
+[
+  {"id": "sunseeker", "brief": "A self-driving plant pot that drives to the sunniest spot on my desk, waters the plant when the soil is dry, and never falls off the desk."},
+  {"id": "pet-feeder", "brief": "A cat feeder that recognises which of my two cats is at the bowl and only opens for the one whose turn it is."},
+  {"id": "door-sign", "brief": "A battery-powered e-ink sign for my office door that shows my calendar status and lasts months on one charge."},
+  {"id": "bottle-cooler", "brief": "A desk coaster that keeps my drink cold for hours and tells me when I haven't drunk in a while."},
+  {"id": "desk-robot-arm", "brief": "A small robot arm on my desk that hands me the pen I ask for by voice."}
+]

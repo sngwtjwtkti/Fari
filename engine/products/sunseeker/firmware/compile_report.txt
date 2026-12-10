@@ -1,0 +1,1 @@
+Sketch uses 335742 bytes (10%) of program storage space. Maximum is 3342336 bytes.

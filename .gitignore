@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.env*
+!.env.example
+__pycache__/
+engine/work/
+engine/evals/runs/
+engine/products/*/out/
+engine/products/*/fea/
+engine/products/*/firmware/build/
+engine/products/*/twin/twin
+*.frd
+*.dat

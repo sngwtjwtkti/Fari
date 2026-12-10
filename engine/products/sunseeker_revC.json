@@ -1,0 +1,39 @@
+{
+  "name": "Sunseeker rev C", "mcu_card": "xiao-esp32s3", "mcu_sleep": "deep", "moves": true,
+  "sleep_budget_ua": 200, "plug_detect": "usb_vbus_divider",
+  "rails": [
+    {"id": "batt", "v": 4.2, "on_in_sleep": true, "on_at_boot": true},
+    {"id": "3v3", "v": 3.3, "on_in_sleep": true, "on_at_boot": true},
+    {"id": "5v_boost", "v": 5.2, "on_in_sleep": false, "on_at_boot": false, "rating_ma": 1000, "peak_ma": 935},
+    {"id": "edge_gnd_switched", "v": 3.3, "on_in_sleep": false, "on_at_boot": false},
+    {"id": "sense_gpio", "v": 3.3, "on_in_sleep": false, "on_at_boot": false}
+  ],
+  "parts": [
+    {"id": "mcu", "card": "xiao-esp32s3", "rail": "batt"},
+    {"id": "charger_boost", "card": "powerboost-1000c", "rail": "batt", "sleep": "off"},
+    {"id": "gauge", "card": "max17048-adafruit", "rail": "batt"},
+    {"id": "adc_x3", "card": "ads1115-adafruit", "rail": "3v3", "qty": 3},
+    {"id": "fets", "card": "irlb8721", "rail": "batt", "qty": 2},
+    {"id": "edge_sensors", "card": "qtrx-hd-01a", "rail": "edge_gnd_switched", "qty": 8, "mount_mm": 11},
+    {"id": "drivers", "card": "drv8833-carrier", "rail": "5v_boost", "qty": 2},
+    {"id": "pump", "card": "pump-3910", "rail": "5v_boost"},
+    {"id": "soil", "card": "sen0193", "rail": "5v_boost"},
+    {"id": "battery", "card": "lipo-2500", "rail": "batt", "sleep_ua": 0}
+  ],
+  "pins": {
+    "D0": {"to": "edge sensor ground switch gate", "drives": "push_pull", "sleep": "held_low"},
+    "D1": {"to": "photocell dividers", "drives": "push_pull", "sleep": "held_low"},
+    "D2": {"to": "soil sensor out", "receives_v": 3.0},
+    "D3": {"to": "boost EN pull-down FET gate (10k pull-up to 3V3)", "drives": "push_pull", "sleep": "held_high", "target_vih_v": 2.35},
+    "D4": {"to": "I2C SDA"}, "D5": {"to": "I2C SCL"},
+    "D6": {"to": "left motor AIN1"}, "D7": {"to": "left motor AIN2"},
+    "D8": {"to": "right motor BIN1"}, "D9": {"to": "right motor BIN2"},
+    "D10": {"to": "pump driver AIN1"},
+    "MTDO": {"to": "USB VBUS divider 68k/100k", "receives_v": 3.13}
+  },
+  "actuators": [
+    {"id": "left motor", "pins": ["D6", "D7"], "rail": "5v_boost"},
+    {"id": "right motor", "pins": ["D8", "D9"], "rail": "5v_boost"},
+    {"id": "pump", "pins": ["D10"], "rail": "5v_boost"}
+  ]
+}

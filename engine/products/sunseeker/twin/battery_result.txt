@@ -1,0 +1,1 @@
+BATTERY 100 desks, day/night cycle until 15%: falls 0 | days per charge: mean 44.9, shortest 17.1, longest 60.0+ (simulation stops at 60) | driving 3.6 min/day | 0.19 Wh/day

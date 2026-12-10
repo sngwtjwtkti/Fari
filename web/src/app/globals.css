@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* Fari design tokens
+   Studio grey paper, blue-black ink, one cobalt ribbon. Proof green only ever means "a check passed". */
+:root {
+  --paper: #edeff2;
+  --paper-raised: #f7f8fa;
+  --ink: #12161f;
+  --ink-soft: #3a4250;
+  --steel: #6b7380;
+  --line: #d6dae1;
+  --cobalt: #2b3fe6;
+  --cobalt-deep: #1a2aa6;
+  --cobalt-light: #5a6cff;
+  --cobalt-wash: #e3e6fd;
+  --proof: #12915d;
+  --proof-wash: #dff2e9;
+  --hold: #b7791f;
+  --hold-wash: #f8eed9;
+  --fail: #c2392b;
+
+  --r-input: 18px;
+  --r-panel: 14px;
+  --r-chip: 999px;
+}
+
+@theme inline {
+  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-plex);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-plex), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  font-feature-settings: "tnum" 0;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 3px; border-radius: 6px; }
+::selection { background: var(--cobalt-wash); }
+
+.display { font-family: var(--font-bricolage), system-ui, sans-serif; font-optical-sizing: auto; letter-spacing: -0.025em; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 20px; border-radius: var(--r-chip); border: 0; cursor: pointer;
+  font: 500 15px/1 var(--font-plex), sans-serif; text-decoration: none; white-space: nowrap;
+  transition: background-color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--ink); color: #fff; }
+.btn-primary:hover { background: #262d3b; }
+.btn-primary:disabled { background: #9aa1ad; cursor: not-allowed; }
+.btn-quiet { background: transparent; color: var(--ink); }
+.btn-quiet:hover { background: rgba(18, 22, 31, .06); }
+.btn-cobalt { background: var(--cobalt); color: #fff; }
+.btn-cobalt:hover { background: var(--cobalt-deep); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
