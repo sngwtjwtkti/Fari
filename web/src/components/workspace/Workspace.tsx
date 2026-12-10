@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Mark, Logo } from "@/components/Logo";
+import { Mark } from "@/components/Logo";
 import { ModelViewer } from "./ModelViewer";
 import type { ProjectView, Stage } from "@/lib/types";
 import "./workspace.css";
@@ -13,6 +13,8 @@ const STAGES: { key: Stage[]; label: string }[] = [
   { key: ["checking"], label: "Proof" },
   { key: ["ready", "ordered"], label: "Ready to make" },
 ];
+type Pane = "talk" | "stage" | "proof" | "parts";
+type Tab = "proof" | "parts" | "build";
 
 const money = (cents?: number) => (cents == null ? "" : `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 
@@ -21,11 +23,18 @@ export function Workspace({ p, onSend, working, readOnlyNote }: {
 }) {
   const [draft, setDraft] = useState("");
   const [sendError, setSendError] = useState("");
+  const [view, setView] = useState<"3d" | "photos">(p.images.length ? "photos" : "3d");
   const [img, setImg] = useState(0);
+  const [tab, setTab] = useState<Tab>("proof");
+  const [pane, setPane] = useState<Pane>("stage");
   const log = useRef<HTMLDivElement>(null);
-  const stageIdx = STAGES.findIndex((s) => s.key.includes(p.stage));
+  const stageIdx = Math.max(0, STAGES.findIndex((s) => s.key.includes(p.stage)));
   const passed = p.checks.filter((c) => c.pass).length;
+  const allPass = p.checks.length > 0 && passed === p.checks.length;
+  const hasVisual = p.images.length > 0 || !!p.model;
+  const price = p.price != null ? money(p.price) : p.priceLow != null ? `${money(p.priceLow)} to ${money(p.priceHigh)}` : null;
 
+  useEffect(() => { if (!p.model && view === "3d" && p.images.length) setView("photos"); }, [p.model, p.images.length, view]);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" }); }, [p.messages.length, working]);
 
   async function send() {
@@ -35,109 +44,217 @@ export function Workspace({ p, onSend, working, readOnlyNote }: {
     if (!ok) { setDraft(t); setSendError("Your message didn't send. Check your connection and press Send again."); }
   }
 
+  const go = (t: Tab) => { setTab(t); setPane(t === "parts" || t === "build" ? "parts" : "proof"); };
+
   return (
-    <div className="ws">
+    <div className="ws" data-pane={pane}>
+      {/* ── Top bar ── */}
       <header className="ws-top">
-        <Link href="/make" aria-label="Your projects"><Logo size={24} /></Link>
-        <h1 className="ws-title">{p.title}</h1>
-        <ol className="ws-stages" aria-label="Progress">
-          {STAGES.map((s, i) => (
-            <li key={s.label} className={i < stageIdx ? "done" : i === stageIdx ? "now" : ""} aria-current={i === stageIdx ? "step" : undefined}>
-              <span className="dot" />{s.label}
-            </li>
-          ))}
-        </ol>
+        <Link href="/make" className="ws-home" aria-label="All your projects"><Mark size={26} /></Link>
+        <div className="ws-id">
+          <h1 className="ws-title">{p.title}</h1>
+          <ol className="rail" aria-label={`Progress: ${STAGES[stageIdx].label}`}>
+            {STAGES.map((s, i) => (
+              <li key={s.label} className={i < stageIdx ? "done" : i === stageIdx ? "now" : ""} aria-current={i === stageIdx ? "step" : undefined}>
+                <span className="rail-bar" /><span className="rail-label">{s.label}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="ws-actions">
+          {price && <span className="ws-price num"><span>Price</span>{price}</span>}
+          <button className="btn btn-signal btn-s" disabled title="Ordering opens once printing and assembly are quoted">Order</button>
+        </div>
       </header>
 
+      {/* ── Mobile pane switcher ── */}
+      <nav className="ws-panes" aria-label="Sections">
+        {([["talk", "Chat"], ["stage", "Design"], ["proof", "Proof"], ["parts", "Parts"]] as [Pane, string][]).map(([k, label]) => (
+          <button key={k} aria-pressed={pane === k} onClick={() => { setPane(k); if (k === "proof") setTab("proof"); if (k === "parts") setTab("parts"); }}>{label}</button>
+        ))}
+      </nav>
+
       <div className="ws-body">
+        {/* ── Conversation ── */}
         <section className="talk" aria-label="Conversation with Fari">
           <div className="talk-log" ref={log}>
             {p.messages.map((m) => m.role === "user" ? (
               <p key={m.id} className="msg-user">{m.body}</p>
             ) : (
-              <div key={m.id} className="msg-fari"><Mark size={18} className="msg-mark" /><p>{m.body}</p></div>
+              <div key={m.id} className="msg-fari">
+                <span className="msg-who"><Mark size={14} />Fari</span>
+                <p>{m.body}</p>
+              </div>
             ))}
-            {working && <div className="msg-fari working" aria-live="polite"><Mark size={18} className="msg-mark folding" /><p>{working}</p></div>}
+            {working && (
+              <div className="msg-fari msg-working" aria-live="polite">
+                <span className="msg-who"><Mark size={14} className="folding" />Fari is working</span>
+                <p>{working}</p>
+                <span className="dots" aria-hidden="true"><i /><i /><i /></span>
+              </div>
+            )}
           </div>
           {onSend ? (
-            <div className="talk-compose">
+            <div className="compose">
               <label htmlFor="say" className="sr-only">Message Fari</label>
               <textarea id="say" rows={2} value={draft} placeholder="Ask for a change, or ask anything"
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
-              <button className="btn btn-primary" onClick={send} disabled={!draft.trim()}>Send</button>
+              <button className="compose-send" onClick={send} disabled={!draft.trim()} aria-label="Send">
+                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
               {sendError && <p role="alert" className="compose-error">{sendError}</p>}
             </div>
           ) : (
             <div className="talk-readonly">
               <p>{readOnlyNote}</p>
-              <Link href="/" className="btn btn-cobalt">Start your own</Link>
+              <Link href="/" className="btn btn-cobalt btn-s">Start your own<span className="fold-key" aria-hidden="true" /></Link>
             </div>
           )}
         </section>
 
-        <section className="bench" aria-label="Your design">
-          {p.images.length > 0 ? (
-            <figure className="look">
-              <div className="look-main">
-                <Image src={p.images[img].src} alt={p.images[img].alt} width={1400} height={1050} sizes="(max-width: 1000px) 100vw, 60vw" priority />
-              </div>
-              {p.images.length > 1 && (
-                <div className="look-thumbs" role="group" aria-label="Views">
-                  {p.images.map((im, i) => (
-                    <button key={im.src} onClick={() => setImg(i)} aria-pressed={i === img} aria-label={`View ${i + 1}: ${im.alt}`}>
-                      <Image src={im.src} alt="" width={140} height={105} />
-                    </button>
-                  ))}
+        {/* ── Stage: the thing itself ── */}
+        <section className="stage" aria-label="Your design">
+          {hasVisual ? (
+            <>
+              <div className="stage-tools">
+                <div className="seg" role="group" aria-label="View">
+                  {p.images.length > 0 && <button aria-pressed={view === "photos"} onClick={() => setView("photos")}>Renders</button>}
+                  {p.model && <button aria-pressed={view === "3d"} onClick={() => setView("3d")}>3D model</button>}
                 </div>
-              )}
-            </figure>
+                {view === "3d" && <span className="stage-hint">Drag to turn, scroll to zoom</span>}
+              </div>
+              <div className="stage-canvas">
+                {view === "3d" && p.model ? (
+                  <ModelViewer src={p.model} label={`3D model of ${p.title}`} variant="stage" />
+                ) : (
+                  <Image key={p.images[img]?.src} className="stage-img" src={p.images[img].src} alt={p.images[img].alt} fill sizes="(max-width: 1100px) 100vw, 55vw" priority />
+                )}
+              </div>
+              <div className="stage-foot">
+                {view === "photos" && p.images.length > 1 ? (
+                  <div className="film" role="group" aria-label="Renders">
+                    {p.images.map((im, i) => (
+                      <button key={im.src} onClick={() => setImg(i)} aria-pressed={i === img} aria-label={`Render ${i + 1}: ${im.alt}`}>
+                        <Image src={im.src} alt="" width={120} height={90} />
+                      </button>
+                    ))}
+                  </div>
+                ) : <span />}
+                {p.checks.length > 0 && (
+                  <button className={`stage-badge ${allPass ? "pass" : "hold"}`} onClick={() => go("proof")}>
+                    <span className="stage-badge-dot" />{allPass ? "Proven" : "Being proven"}<span className="num">{passed}/{p.checks.length}</span>
+                  </button>
+                )}
+              </div>
+            </>
           ) : (
-            <div className="look-empty"><Mark size={40} className="folding" /><p>{working ?? "Your concept will appear here."}</p></div>
-          )}
-
-          {p.model && (
-            <div className="panel">
-              <div className="panel-head"><h2>The real design in 3D</h2><span className="panel-aside">Drag to turn it</span></div>
-              <ModelViewer src={p.model} label={`3D model of ${p.title}`} />
-            </div>
-          )}
-
-          {p.checks.length > 0 && (
-            <div className="panel">
-              <div className="panel-head">
-                <h2>Proof</h2>
-                <span className={`badge ${passed === p.checks.length ? "pass" : "hold"}`}>{passed} of {p.checks.length} checks passed</span>
-              </div>
-              <ul className="proof">
-                {p.checks.map((c) => (
-                  <li key={c.name} className={c.pass ? "pass" : "hold"}>
-                    <span className="tick" aria-label={c.pass ? "Passed" : "Not passed yet"}>{c.pass ? "✓" : "…"}</span>
-                    <div className="proof-what"><strong>{c.name}</strong><span>{c.plain}</span></div>
-                    <div className="proof-result num"><strong>{c.result}</strong>{c.detail && <span>{c.detail}</span>}</div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {p.parts.length > 0 && (
-            <div className="panel">
-              <div className="panel-head">
-                <h2>Parts and price</h2>
-                {p.price != null && <span className="price num">{money(p.price)}</span>}
-                {p.price == null && p.priceLow != null && <span className="price num">{money(p.priceLow)} to {money(p.priceHigh)}</span>}
-              </div>
-              {p.priceNote && <p className="panel-note">{p.priceNote}</p>}
-              <table className="parts">
-                <thead><tr><th scope="col">Part</th><th scope="col" className="r">Qty</th><th scope="col" className="r">Each</th></tr></thead>
-                <tbody>{p.parts.map((x) => <tr key={x.name}><td>{x.name}</td><td className="r num">{x.qty}</td><td className="r num">{x.unit}</td></tr>)}</tbody>
-              </table>
-              {p.buildSheet && <a className="btn btn-quiet sheet" href={p.buildSheet} download>Download the build sheet</a>}
+            <div className="stage-empty">
+              <div className="fold-anim" aria-hidden="true"><Mark size={64} className="folding" /></div>
+              <p>{working ?? "Your design will appear here."}</p>
             </div>
           )}
         </section>
+
+        {/* ── Inspector ── */}
+        <aside className="inspect" aria-label="Details">
+          <div className="tabs" role="tablist" aria-label="Details">
+            {([["proof", "Proof"], ["parts", "Parts"], ["build", "Build"]] as [Tab, string][]).map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={tab === k} id={`t-${k}`} aria-controls={`p-${k}`} onClick={() => go(k)}>
+                {label}{k === "proof" && p.checks.length > 0 && <span className={`tab-count ${allPass ? "pass" : ""}`}>{passed}/{p.checks.length}</span>}
+              </button>
+            ))}
+          </div>
+
+          <div className="inspect-body">
+            {tab === "proof" && (
+              <div role="tabpanel" id="p-proof" aria-labelledby="t-proof">
+                {p.checks.length === 0 ? (
+                  <Empty title="No tests yet" body="Every check runs on the real design, with its own firmware, before Fari shows it to you. Results land here." />
+                ) : (
+                  <>
+                    <div className={`score ${allPass ? "pass" : "hold"}`}>
+                      <div className="score-ring" aria-hidden="true">
+                        <svg viewBox="0 0 100 100">{p.checks.map((c, i) => {
+                          const n = p.checks.length, gap = 3, len = 2 * Math.PI * 42, seg = len / n;
+                          return <circle key={c.name} cx="50" cy="50" r="42" className={c.pass ? "on" : ""} strokeDasharray={`${seg - gap} ${len - seg + gap}`} strokeDashoffset={-i * seg} />;
+                        })}</svg>
+                        <strong className="num">{passed}<small>/{p.checks.length}</small></strong>
+                      </div>
+                      <div>
+                        <h2>{allPass ? "Every check passed" : `${passed} of ${p.checks.length} checks passed`}</h2>
+                        <p>{allPass ? "Tested in simulation on the real design, before anything is made." : "Fari is still fixing and re-testing. You only get a design once it all passes."}</p>
+                      </div>
+                    </div>
+                    <ul className="checks">
+                      {p.checks.map((c) => (
+                        <li key={c.name} className={c.pass ? "pass" : "hold"}>
+                          <span className="check-icon" aria-label={c.pass ? "Passed" : "Not passed yet"}>
+                            {c.pass ? <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg> : <span className="check-wait" />}
+                          </span>
+                          <div className="check-main">
+                            <strong className="check-name">{c.name}</strong>
+                            <span className="check-result num">{c.result}</span>
+                            <span className="check-how">{c.plain}{c.detail ? `. ${c.detail}.` : "."}</span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
+
+            {tab === "parts" && (
+              <div role="tabpanel" id="p-parts" aria-labelledby="t-parts">
+                {price && (
+                  <div className="total">
+                    <span>{p.price != null ? "Parts priced so far" : "Expected price"}</span>
+                    <strong className="num">{price}</strong>
+                    {p.priceNote && <p>{p.priceNote}</p>}
+                  </div>
+                )}
+                {p.parts.length === 0 ? (
+                  <Empty title="No parts yet" body="Once the design is tested, every part is listed here with where it comes from and what it costs." />
+                ) : (
+                  <ul className="parts">
+                    {p.parts.map((x) => (
+                      <li key={x.name}>
+                        <span className="part-qty num">{x.qty}×</span>
+                        <span className="part-name">{x.name}</span>
+                        <span className={`part-cost num ${/pending/.test(x.unit) ? "pending" : ""}`}>{x.unit}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            {tab === "build" && (
+              <div role="tabpanel" id="p-build" aria-labelledby="t-build">
+                {p.buildSheet ? (
+                  <a className="file" href={p.buildSheet} download>
+                    <span className="file-icon" aria-hidden="true"><Mark size={20} tone="white" /></span>
+                    <span className="file-text"><strong>Build sheet</strong><span>Parts, wiring, test results and assembly steps</span></span>
+                    <span className="file-get">Download</span>
+                  </a>
+                ) : (
+                  <Empty title="No build sheet yet" body="When the design passes every check, Fari writes the full build sheet: parts, wiring, test results and how to put it together." />
+                )}
+                <ol className="next">
+                  <li className={stageIdx >= 3 ? "done" : ""}><strong>Design proven</strong><span>Every check passes in simulation.</span></li>
+                  <li><strong>Quotes</strong><span>Printing and assembly are priced with real suppliers.</span></li>
+                  <li><strong>Made and shipped</strong><span>You order, it is built, tested on the bench and sent to you.</span></li>
+                </ol>
+              </div>
+            )}
+          </div>
+        </aside>
       </div>
     </div>
   );
+}
+
+function Empty({ title, body }: { title: string; body: string }) {
+  return <div className="empty"><Mark size={22} /><strong>{title}</strong><p>{body}</p></div>;
 }
