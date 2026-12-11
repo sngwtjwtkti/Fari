@@ -8,8 +8,8 @@ $$;
 grant execute on function public.is_admin() to authenticated;
 
 -- admins can open any project (and its messages, versions, jobs and files)
-create or replace function private.owns_project(pid uuid) returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.projects p where p.id = pid and p.owner = (select auth.uid())) or public.is_admin();
+create or replace function private.owns_project(p uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.projects x where x.id = p and x.owner = (select auth.uid())) or public.is_admin();
 $$;
 create policy "admins read projects" on public.projects for select to authenticated using (public.is_admin());
 create policy "admins read orders" on public.orders for select to authenticated using (public.is_admin());
