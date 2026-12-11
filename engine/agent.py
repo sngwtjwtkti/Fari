@@ -80,7 +80,7 @@ def describe(name, args, out=""):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("brief"); ap.add_argument("out")
-    ap.add_argument("--max-turns", type=int, default=300); ap.add_argument("--model", default=MODELS["build"])
+    ap.add_argument("--max-turns", type=int, default=300); ap.add_argument("--max-usd", type=float, default=float(os.environ.get("FARI_MAX_USD_PER_RUN", "6"))); ap.add_argument("--model", default=MODELS["build"])
     ap.add_argument("--client", default=None, help=argparse.SUPPRESS)
     a = ap.parse_args()
     ws = Workspace(a.out)
@@ -112,6 +112,10 @@ def main():
             if lab: say_step(lab, turn)
             outputs.append((c.id, str(out)))
         if accepted: break
+        spent = model_cost(a.model, usage)
+        if spent is not None and spent >= a.max_usd:      # hard stop: one run can never spend more than this
+            print(f"@@step {json.dumps({'label': 'Stopped at the spending limit', 'pct': 0})}", flush=True)
+            print(f"COST CAP: spent ${spent:.2f} of ${a.max_usd:.2f}", flush=True); break
         step = chat.reply(outputs)
     cost = model_cost(a.model, usage)
     run = {"brief": a.brief, "model": a.model, "accepted": accepted, "turns": turn + 1, "minutes": round((time.time() - t0) / 60, 1),
