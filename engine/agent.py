@@ -80,7 +80,7 @@ def describe(name, args, out=""):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("brief"); ap.add_argument("out")
-    ap.add_argument("--max-turns", type=int, default=300); ap.add_argument("--max-usd", type=float, default=float(os.environ.get("FARI_MAX_USD_PER_RUN", "6"))); ap.add_argument("--model", default=MODELS["build"])
+    ap.add_argument("--max-turns", type=int, default=300); ap.add_argument("--max-usd", type=float, default=float(os.environ.get("FARI_MAX_USD_PER_RUN", "3"))); ap.add_argument("--model", default=MODELS["build"])
     ap.add_argument("--client", default=None, help=argparse.SUPPRESS)
     a = ap.parse_args()
     ws = Workspace(a.out)
