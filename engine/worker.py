@@ -88,18 +88,27 @@ def do_concept(job, project):
         say(project["id"], "That's the concept. The next step is the full design: real parts, 3D model, firmware and every test, with an exact price. "
             "Full designs are part of the paid plans, from $29 a month. Pick a plan and I'll start right away.", kind="upgrade")
 
+AGENT = {}   # what the last agent run reported: summary line, last output, error tail. Stored on the job so a failure can be read.
 def run_agent(project, brief, out, model):
     # The agent prints "@@step {json}" lines as it works; they become the live progress the person sees.
-    err = open(os.path.join(WORK, f"{project['id']}.agent.log"), "w") if os.path.isdir(WORK) else subprocess.DEVNULL
-    p = subprocess.Popen([sys.executable, os.path.join(ENGINE, "agent.py"), brief, out, "--model", model],
-                         stdout=subprocess.PIPE, stderr=err, text=True)
-    t0 = time.time()
-    for line in p.stdout:
-        if line.startswith("@@step "):
-            try: d = json.loads(line[7:]); step(d["label"], d.get("pct"))
-            except Exception: pass
-        if time.time() - t0 > 6 * 3600: p.kill(); break
-    return p.wait() == 0
+    errp = os.path.join(WORK, f"{project['id']}.agent.err")
+    os.makedirs(WORK, exist_ok=True)
+    with open(errp, "w") as err:
+        p = subprocess.Popen([sys.executable, os.path.join(ENGINE, "agent.py"), brief, out, "--model", model],
+                             stdout=subprocess.PIPE, stderr=err, text=True)
+        t0 = time.time(); tail = []
+        for line in p.stdout:
+            if line.startswith("@@step "):
+                try: d = json.loads(line[7:]); step(d["label"], d.get("pct"))
+                except Exception: pass
+            else:
+                tail.append(line.rstrip()[:600]); tail[:] = tail[-12:]
+            if time.time() - t0 > 6 * 3600: p.kill(); break
+        rc = p.wait()
+    try: etail = open(errp).read()[-2500:]
+    except Exception: etail = ""
+    AGENT.clear(); AGENT.update(model=model, exit=rc, seconds=round(time.time() - t0), out=tail[-6:], err=etail)
+    return rc == 0
 
 def publish(project, out):
     prev = rest("GET", f"versions?project_id=eq.{project['id']}&select=number&order=number.desc&limit=1")
@@ -135,6 +144,8 @@ def do_build(job, project, revise=False):
     model = MODELS["rescue"] if tries >= 2 else MODELS["build"]     # the third and last attempt gets the strongest model
     step("Starting the design", 5)
     ok = run_agent(project, brief, out, model)
+    try: rest("PATCH", f"jobs?id=eq.{CUR['id']}", json={"output": {"agent": dict(AGENT)}})
+    except Exception as e: print("could not store agent report:", e, flush=True)
     step("Saving your design and pictures", 95)
     passed = os.path.exists(os.path.join(out, "gates_report.json")) and publish(project, out)
     if ok and passed:
