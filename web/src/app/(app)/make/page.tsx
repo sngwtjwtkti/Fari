@@ -1,15 +1,10 @@
-import { getMe } from "@/lib/me";
-import { HomeComposer } from "@/components/app/HomeComposer";
+import { getMe, designsLeft } from "@/lib/me";
+import { Home } from "@/components/app/home/Home";
+import "@/components/app/home/home.css";
 
 export const metadata = { title: "Home" };
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
+export default async function HomePage() {
   const me = (await getMe())!;
-  const { paid } = await searchParams;
-  return (
-    <main className="home">
-      {paid && <p className="ap-banner">Payment received. Your plan is active.</p>}
-      <HomeComposer name={me.name} />
-    </main>
-  );
+  return <Home name={me.name} left={designsLeft(me)} plan={me.plan} />;
 }
