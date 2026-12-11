@@ -169,7 +169,11 @@ def do_build(job, project, revise=False):
     else:
         say(project["id"], "I haven't got every check passing yet, so I'm not showing you a design that might fail. I'm continuing to work on it.", kind="checks")
         tries += 1
-        if tries < 3:
+        capped = "COST CAP" in " ".join(AGENT.get("out") or [])
+        if capped:
+            # Never spend again on its own: stop and tell the person, so a human decides whether to pay for another attempt.
+            say(project["id"], "I reached the spending limit I set for this design before every check passed, so I stopped instead of spending more. Nothing was charged to you for this attempt.")
+        elif tries < 3:
             rest("POST", "jobs", json={"project_id": project["id"], "kind": "revise", "input": {"retry_of": job["id"], "tries": tries}})
         else:
             say(project["id"], "This one needs a person on our team to look at it. We'll message you here as soon as it passes every check.")
