@@ -169,7 +169,7 @@ function Slider({ label, v, min, max, step, fmt, on }: { label: string; v: numbe
 }
 
 const CSS = `
-.play{max-width:1180px;margin:0 auto;padding:32px 18px 80px;color:#17181a}
+.play{max-width:1180px;margin:0 auto;padding:104px 18px 80px;color:#17181a}
 .play-head h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
 .play-head p{max-width:62ch;margin:0 0 22px;color:#4a4d52;line-height:1.5}
 .play-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:22px;align-items:start}
