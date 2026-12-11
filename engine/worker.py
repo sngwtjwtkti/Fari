@@ -150,6 +150,10 @@ def do_build(job, project, revise=False):
         free = os.environ.get("FARI_FREE_MODEL", "openrouter:openrouter/free")
         print(f"{model} has no credit; continuing on {free}", flush=True); step("Continuing in free test mode", 5)
         model = free; ok = run_agent(project, brief, out, model)
+    try:
+        rj = json.load(open(os.path.join(out, "run.json")))
+        AGENT.update(cost_usd=rj.get("model_cost_usd"), turns=rj.get("turns"), minutes=rj.get("minutes"), accepted=rj.get("accepted"), tokens=rj.get("tokens"))
+    except Exception: pass
     try: rest("PATCH", f"jobs?id=eq.{CUR['id']}", json={"output": {"agent": dict(AGENT)}})
     except Exception as e: print("could not store agent report:", e, flush=True)
     step("Saving your design and pictures", 95)
