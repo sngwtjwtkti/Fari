@@ -31,7 +31,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
             <Drawing kind="home" className="oempty-obj" />
             <h2>Nothing on its way yet</h2>
             <p>When one of your designs passes every check, press Order in it. It&apos;s made, tested on the bench and shipped to you, and you can follow it here.</p>
-            <Link href="/make" className="btn btn-ink">Back to your studio</Link>
+            <Link href="/make" className="btn btn-ink">Make something</Link>
           </div>
         </section>
       ) : (

@@ -49,7 +49,6 @@ export default async function Creations() {
             <Link href="/make" className="btn btn-ink btn-s">Describe it</Link>
           </li>
         )}
-        <li><StudioTile id="demo" sweepId="sunseeker-demo" href="/make/demo" title="Sunseeker" status="Example" tone="example" meta="A plant pot that follows the sun." image="sunseeker" /></li>
       </ul>
     </main>
   );
