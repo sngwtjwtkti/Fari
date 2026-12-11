@@ -70,7 +70,7 @@ class CompatSession:
         self.msgs = [{"role": "system", "content": system}]
 
     def _call(self):
-        r = self.c.chat.completions.create(model=self.model, messages=self.msgs, tools=self.tools, max_tokens=64000)
+        r = self.c.chat.completions.create(model=self.model, messages=self.msgs, tools=self.tools, max_tokens=int(os.environ.get("FARI_COMPAT_MAX_TOKENS", "16000")))
         m = r.choices[0].message
         # keep the whole message (Kimi needs its reasoning_content sent back on assistant turns)
         msg = m.model_dump(exclude_none=True); msg["role"] = "assistant"
