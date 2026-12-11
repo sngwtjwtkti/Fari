@@ -267,31 +267,54 @@ def levitate():
     rbox("Plinth", (0.34, 0.34, 0.5), (0, 0, -0.25), 0.004, material("Stone", "#0e0e12", rough=0.35, coat=0.4))
     base = rbox("Base", (0.16, 0.16, 0.035), (0, 0, 0.0175), 0.006, wood())
     rcyl("Coil", 0.05, 0.004, (0, 0, 0.0365), 0.0015, material("Brass", "#c9a46a", rough=0.22, metal=1.0))
-    moon_m = material("Moon", "#f5efe4", rough=0.6, emit="#ffd9a3", estr=0.9, sheen=0.4)
+    moon_m = material("Moon", "#efe9df", rough=0.75)
+    b = bsdf(moon_m)
+    b.inputs["Subsurface Weight"].default_value = 1.0
+    b.inputs["Subsurface Radius"].default_value = (0.03, 0.022, 0.014)
+    b.inputs["Subsurface Scale"].default_value = 1.0
     nt = moon_m.node_tree
-    nz = nt.nodes.new("ShaderNodeTexNoise")
-    nz.inputs["Scale"].default_value = 7.0
-    nz.inputs["Detail"].default_value = 12.0
     vo = nt.nodes.new("ShaderNodeTexVoronoi")
-    vo.inputs["Scale"].default_value = 11.0
-    mix = nt.nodes.new("ShaderNodeMath")
-    mix.operation = "MULTIPLY"
-    rmp = nt.nodes.new("ShaderNodeValToRGB")
-    rmp.color_ramp.elements[0].position = 0.25
-    rmp.color_ramp.elements[0].color = (*lin("#b58a5c"), 1)
-    rmp.color_ramp.elements[1].color = (*lin("#fff1d8"), 1)
-    nt.links.new(nz.outputs["Fac"], mix.inputs[0])
-    nt.links.new(vo.outputs["Distance"], mix.inputs[1])
-    nt.links.new(nz.outputs["Fac"], rmp.inputs["Fac"])
-    nt.links.new(rmp.outputs["Color"], bsdf(moon_m).inputs["Emission Color"])
-    nt.links.new(rmp.outputs["Color"], bsdf(moon_m).inputs["Base Color"])
+    vo.inputs["Scale"].default_value = 5.0
+    vo2 = nt.nodes.new("ShaderNodeTexVoronoi")
+    vo2.inputs["Scale"].default_value = 15.0
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 2.2
+    nz.inputs["Detail"].default_value = 10.0
+    nz.inputs["Roughness"].default_value = 0.62
+    cr = nt.nodes.new("ShaderNodeMath"); cr.operation = "MINIMUM"
+    nt.links.new(vo.outputs["Distance"], cr.inputs[0])
+    sc2 = nt.nodes.new("ShaderNodeMath"); sc2.operation = "MULTIPLY"; sc2.inputs[1].default_value = 2.2
+    nt.links.new(vo2.outputs["Distance"], sc2.inputs[0])
+    nt.links.new(sc2.outputs[0], cr.inputs[1])
+    pw = nt.nodes.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 0.5
+    nt.links.new(cr.outputs[0], pw.inputs[0])
+    add = nt.nodes.new("ShaderNodeMath"); add.operation = "ADD"
+    nt.links.new(pw.outputs[0], add.inputs[0])
+    nm = nt.nodes.new("ShaderNodeMath"); nm.operation = "MULTIPLY"; nm.inputs[1].default_value = 0.35
+    nt.links.new(nz.outputs["Fac"], nm.inputs[0])
+    nt.links.new(nm.outputs[0], add.inputs[1])
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.35
-    nt.links.new(mix.outputs[0], bump.inputs["Height"])
-    nt.links.new(bump.outputs["Normal"], bsdf(moon_m).inputs["Normal"])
+    bump.inputs["Strength"].default_value = 0.18
+    bump.inputs["Distance"].default_value = 0.002
+    nt.links.new(add.outputs[0], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    rmp = nt.nodes.new("ShaderNodeValToRGB")
+    rmp.color_ramp.elements[0].position = 0.42
+    rmp.color_ramp.elements[1].position = 0.62
+    rmp.color_ramp.elements[0].color = (*lin("#a89c8a"), 1)
+    rmp.color_ramp.elements[1].color = (*lin("#f6f1e8"), 1)
+    nt.links.new(nz.outputs["Fac"], rmp.inputs["Fac"])
+    nt.links.new(rmp.outputs["Color"], b.inputs["Base Color"])
+    # it glows from inside: warm light, dimmer in the craters
+    em = nt.nodes.new("ShaderNodeMix"); em.data_type = "RGBA"
+    em.inputs["A"].default_value = (*lin("#7a4a1f"), 1)
+    em.inputs["B"].default_value = (*lin("#ffd7a0"), 1)
+    nt.links.new(rmp.outputs["Color"], em.inputs["Factor"])
+    nt.links.new(em.outputs["Result"], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = 1.4
     moon = sphere("Moon", 0.055, (0, 0, 0.16), moon_m, subdiv=6)
     moon.visible_shadow = False
-    glow = point("Glow", (0, 0, 0.16), 6.0, "#ffcf8f", radius=0.05)
+    glow = point("Glow", (0, 0, 0.16), 6.0, "#ffc27a", radius=0.05)
     rim = area("Rim", (0.45, 0.7, 0.45), (0, 0, 0.12), 12, "#6f7dff", size=0.5)
     area("Fill", (-0.8, -0.6, 0.5), (0, 0, 0.1), 1.2, "#ffb98a", size=1.2)
     beam = area("Beam", (-0.3, 0.9, 1.5), (0, 0.25, 0.0), 30, "#93a6ff", size=0.08, spread=8)
@@ -302,7 +325,8 @@ def levitate():
         moon.location.z = 0.16 + bob
         glow.location.z = moon.location.z
         moon.rotation_euler = (0.3, 0.15, t * math.tau * 0.25)
-        glow.data.energy = 2.5 + 0.8 * math.sin(t * math.tau * 2) ** 2
+        glow.data.energy = smooth(3.0, 6.0, t) + 0.8 * math.sin(t * math.tau * 2) ** 2
+        bsdf(moon_m).inputs["Emission Strength"].default_value = smooth(1.0, 2.0, t)
         place_cam(cam, (0, 0, 0.115), smooth(0.92, 0.74, t), smooth(-28, -12, t), smooth(9, 5, t), focus=(0, 0, 0.16))
         rim.data.energy = 10 + 4 * math.sin(t * math.tau)
     return update
@@ -343,10 +367,11 @@ def ferro():
     sm.factor = 0.25
     sm.iterations = 1
     finish(blob, material("Ferrofluid", "#030303", rough=0.05, metal=1.0, coat=1.0), smooth_angle=180)
-    area("SoftboxL", (-0.35, -0.1, 0.25), (0, 0, 0.07), 22, "#ffffff", size=0.04, size_y=0.6, visible=True)
-    area("SoftboxR", (0.35, -0.05, 0.22), (0, 0, 0.07), 16, "#ff8fc7", size=0.04, size_y=0.6, visible=True)
-    area("Top", (0, 0.1, 0.6), (0, 0, 0.05), 6, "#7f8cff", size=0.3)
-    area("Back", (0, 0.6, 0.2), (0, 0, 0.1), 8, "#3d4bff", size=0.4)
+    area("SoftboxL", (-0.35, -0.1, 0.25), (0, 0, 0.07), 45, "#ffffff", size=0.04, size_y=0.6, visible=True)
+    area("SoftboxR", (0.35, -0.05, 0.22), (0, 0, 0.07), 32, "#ff8fc7", size=0.04, size_y=0.6, visible=True)
+    area("Top", (0, 0.1, 0.6), (0, 0, 0.05), 10, "#7f8cff", size=0.3)
+    area("Strip", (0, -0.25, 0.3), (0, 0, 0.05), 12, "#ffffff", size=0.5, size_y=0.03)
+    area("Back", (0, 0.6, 0.2), (0, 0, 0.1), 4, "#3d4bff", size=0.4)
     pulse_l = point("Pulse", (0, 0, 0.01), 0.0, "#4f5bff", radius=0.03)
     cam = camera(lens=90, fstop=2.2)
 
@@ -356,7 +381,7 @@ def ferro():
         disp.strength = 0.006 + 0.03 * swell * (0.65 + 0.35 * beat)
         blob.rotation_euler = (0, 0, t * math.tau * 0.15)
         pulse_l.data.energy = 2 + 10 * beat
-        place_cam(cam, (0, 0, 0.075), smooth(0.62, 0.48, t), smooth(14, -6, t), smooth(10, 16, t), focus=(0, 0, 0.06))
+        place_cam(cam, (0, 0, 0.058), smooth(0.42, 0.33, t), smooth(16, -8, t), smooth(9, 15, t), focus=(0, 0, 0.055))
     return update
 
 
@@ -374,7 +399,7 @@ def ring():
     r.name = "Ring"
     r.scale = (1, 1, 1.45)
     bpy.ops.object.transform_apply(scale=True)
-    ti = material("Titanium", "#b9b4ad", rough=0.18, metal=1.0, aniso=0.85)
+    ti = material("Titanium", "#b9b4ad", rough=0.2, metal=1.0, aniso=0.5)
     finish(r, ti, smooth_angle=180)
     r.rotation_euler = (math.radians(90), 0, 0)
     r.location = (0, 0, 0.0136)
@@ -396,18 +421,21 @@ def ring():
     rim = area("Rim", (0.0, 0.3, 0.06), (0, 0, 0.012), 0.6, "#8f9bff", size=0.08)
     rim.visible_glossy = False
     area("Warm", (0.2, -0.1, 0.06), (0, 0, 0.012), 0.4, "#ffb36b", size=0.06)
+    area("Key", (-0.12, -0.12, 0.1), (0, 0, 0.012), 1.6, "#ffffff", size=0.04, size_y=0.12)
+    area("Key2", (0.12, -0.12, 0.1), (0, 0, 0.012), 1.2, "#dfe3ff", size=0.04, size_y=0.12)
+    area("Ceiling", (0, 0, 0.25), (0, 0, 0.012), 2.0, "#cfd4ff", size=0.5)
     cam = camera(lens=100, fstop=2.8)
 
     def update(t):
-        r.rotation_euler = (math.radians(90), 0, math.radians(smooth(-35, 35, t)))
-        x = smooth(-0.25, 0.25, t)
+        r.rotation_euler = (math.radians(90), 0, math.radians(smooth(-22, 10, t)))
+        x = smooth(-0.18, 0.18, t)
         sweep.location = (x, -0.06, 0.09)
         aim(sweep, (0, 0, 0.012))
         hb = t * 4 % 1
         beat = math.exp(-((hb - 0.1) ** 2) / 0.002) + 0.6 * math.exp(-((hb - 0.28) ** 2) / 0.002)
         for m in leds:
             bsdf(m).inputs["Emission Strength"].default_value = 40 * beat
-        place_cam(cam, (0, 0, 0.012), smooth(0.13, 0.095, t), smooth(-18, 8, t), smooth(14, 8, t), focus=(0, -0.004, 0.012))
+        place_cam(cam, (0, 0, 0.0136), smooth(0.13, 0.1, t), smooth(-10, 10, t), smooth(12, 8, t), focus=(0, -0.003, 0.0136))
     return update
 
 
@@ -418,16 +446,16 @@ def clock():
     haze(0.015)
     exposure(-1.3)
     cyclorama(material("Backdrop", "#141226", rough=0.6))
-    rbox("Desk", (1.6, 0.9, 0.04), (0, 0.1, -0.02), 0.004, wood("Oak", "#b88a5a", "#7d5530"))
+    rbox("Desk", (1.6, 0.9, 0.04), (0, 0.1, -0.02), 0.004, wood("Oak", "#6e4a2c", "#3d2613"))
     cube = rbox("Cube", (0.1, 0.1, 0.1), (0, 0, 0.05), 0.008, material("Crystal", "#ffffff", rough=0.0, trans=1.0, ior=1.52))
     cube.visible_shadow = False
     digits = []
     m_on = material("Digits", "#000000", emit="#8f9bff", estr=6.0)
     for i, ch in enumerate("10:31"):
-        bpy.ops.object.text_add(location=(-0.033 + i * 0.0165, 0, 0.045))
+        bpy.ops.object.text_add(location=(-0.026 + i * 0.013, 0, 0.044))
         tx = bpy.context.object
         tx.data.body = ch
-        tx.data.size = 0.026
+        tx.data.size = 0.02
         tx.data.align_x = "CENTER"
         tx.data.extrude = 0.0006
         tx.rotation_euler = (math.radians(90), 0, 0)
@@ -449,7 +477,7 @@ def clock():
         sweep.location = (smooth(-0.6, 0.6, t), -0.35, 0.4)
         aim(sweep, (0, 0, 0.05))
         glow.data.energy = 0.4 + 0.1 * math.sin(t * math.tau * 3)
-        place_cam(cam, (0, 0, 0.05), smooth(0.66, 0.54, t), smooth(-24, -8, t), smooth(12, 7, t), focus=(0, 0, 0.05))
+        place_cam(cam, (0, 0, 0.05), smooth(0.5, 0.42, t), smooth(-18, -4, t), smooth(10, 6, t), focus=(0, 0, 0.05))
     return update
 
 
