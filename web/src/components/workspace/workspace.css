@@ -198,3 +198,28 @@
 .compose-mic { position: absolute; right: 52px; bottom: 8px; }
 .ws { -webkit-tap-highlight-color: transparent; }
 .ws-panes button:active, .compose-send:active { transform: scale(.94); }
+
+/* ── Live work card ── */
+.work { display: grid; gap: 12px; padding: 16px; border-radius: 20px; background: #fff; border: 1.5px solid color-mix(in oklab, var(--brand, #3d4bff) 16%, transparent); box-shadow: 0 10px 30px -18px rgba(61, 75, 255, .45); max-width: 420px; }
+.work-big { padding: 24px; max-width: 460px; width: min(460px, 92%); gap: 16px; border-radius: 26px; }
+.work-head { display: flex; align-items: center; gap: 12px; }
+.work-head > div { display: flex; flex-direction: column; min-width: 0; }
+.work-mark { display: grid; place-items: center; flex: none; }
+.work-title { font-family: var(--font-display, inherit); font-size: 1.05rem; line-height: 1.2; }
+.work-big .work-title { font-size: 1.3rem; }
+.work-time { font-size: .8rem; color: var(--steel, #6b6a85); font-variant-numeric: tabular-nums; }
+.work-bar { height: 8px; border-radius: 99px; background: color-mix(in oklab, var(--brand, #3d4bff) 12%, #fff); overflow: hidden; }
+.work-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--brand, #3d4bff), #8f7bff, var(--brand, #3d4bff)); background-size: 200% 100%; animation: workflow 1.6s linear infinite; transition: width .9s cubic-bezier(.2, .8, .2, 1); }
+.work-bar.indet i { width: 40%; animation: workslide 1.3s ease-in-out infinite alternate, workflow 1.6s linear infinite; }
+.work-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: .92rem; }
+.work-steps li { display: flex; align-items: center; gap: 9px; line-height: 1.3; }
+.work-steps .is-done { color: var(--steel, #6b6a85); animation: workin .35s ease both; }
+.work-steps .is-done svg { color: #16b877; flex: none; }
+.work-steps .is-now { font-weight: 650; color: var(--ink, #17132e); animation: workin .35s ease both; }
+.work-pulse { width: 10px; height: 10px; margin: 2px; border-radius: 50%; background: var(--brand, #3d4bff); flex: none; animation: workpulse 1.2s ease-in-out infinite; }
+.work-note { margin: 0; font-size: .82rem; color: var(--steel, #6b6a85); line-height: 1.4; }
+@keyframes workflow { to { background-position: -200% 0; } }
+@keyframes workslide { from { margin-left: 0; } to { margin-left: 60%; } }
+@keyframes workin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes workpulse { 0%, 100% { transform: scale(.7); opacity: .6; } 50% { transform: scale(1.15); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .work-bar i, .work-pulse, .work-steps li { animation: none !important; } }

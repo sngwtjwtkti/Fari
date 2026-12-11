@@ -54,6 +54,30 @@ class Workspace:
         r = subprocess.run([sys.executable, os.path.join(ENGINE, "run_gates.py"), self.d], capture_output=True, text=True, timeout=14400)
         return ("ACCEPTED\n" if r.returncode == 0 else "REJECTED - fix these and submit again\n") + r.stdout[-6000:]
 
+import math, re as _re
+def say_step(label, turn):
+    """One line the worker turns into live progress: what the agent is doing, and roughly how far along it is."""
+    print("@@step " + json.dumps({"label": label, "pct": min(92, round(90 * (1 - math.exp(-turn / 45))))}), flush=True)
+
+def describe(name, args, out=""):
+    """Plain-language name for a tool call, or None when it isn't worth showing."""
+    if name == "add_part": return f"Sourcing a part: {str(args.get('key', ''))[:40]}"
+    if name == "check_rules": return "Checking the design rules"
+    if name == "submit": return "A test failed, fixing it" if str(out).startswith("REJECTED") else "Running every test"
+    if name == "write_file":
+        path = str(args.get("path", "")).lower()
+        if path.endswith("graph.json"): return "Laying out the parts and connections"
+        if path.endswith((".ino", ".c", ".cpp", ".h")): return "Writing the firmware"
+        if "cad" in path or path.endswith(".scad"): return "Drawing the 3D model"
+        return None
+    if name == "run":
+        c = str(args.get("command", "")).lower()
+        if _re.search(r"gate|twin|sim|physics|strength|fea", c): return "Running simulations"
+        if _re.search(r"platformio|arduino|gcc|make|compile", c): return "Compiling the firmware"
+        if _re.search(r"cad|glb|step|render|blender", c): return "Building the 3D model and pictures"
+        return None
+    return None
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("brief"); ap.add_argument("out")
     ap.add_argument("--max-turns", type=int, default=300); ap.add_argument("--model", default=MODELS["build"])
@@ -69,6 +93,7 @@ def main():
         import llm   # prompt caching is automatic on OpenAI and Kimi; the cache key keeps one project's turns together
         chat = llm.session(a.model, system, TOOLS, cache_key="fari-" + os.path.basename(ws.d))
     usage = {"in": 0, "out": 0, "cache_write": 0, "cache_read": 0}; t0 = time.time(); log = []; accepted = False; turn = -1
+    say_step("Reading the brief and planning the build", 0)
     step = chat.start(f"Brief from the person:\n\n{a.brief}")
     for turn in range(a.max_turns):
         for k in usage: usage[k] += step.usage.get(k, 0)
@@ -83,6 +108,8 @@ def main():
             except Exception as e: out = f"error: {e}"
             if c.name == "submit" and str(out).startswith("ACCEPTED"): accepted = True
             log.append({"turn": turn, "tool": c.name, "ok": not str(out).startswith("error")})
+            lab = describe(c.name, c.args, out)
+            if lab: say_step(lab, turn)
             outputs.append((c.id, str(out)))
         if accepted: break
         step = chat.reply(outputs)

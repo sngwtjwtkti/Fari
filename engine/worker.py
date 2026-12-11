@@ -31,6 +31,21 @@ def rest(method, path, **kw):
     r = requests.request(method, f"{SB}/rest/v1/{path}", headers={**H, "Prefer": "return=representation"}, timeout=60, **kw)
     r.raise_for_status(); return r.json() if r.text else None
 
+# Live progress: what the engine is doing right now, written to the job row so the person watches it happen.
+CUR = {"id": None, "steps": [], "t0": 0.0, "last": 0.0}
+def begin(job_id):
+    CUR.update(id=job_id, steps=[], t0=time.time(), last=0.0)
+def step(label, pct=None):
+    if not CUR["id"]: return
+    try:
+        steps = CUR["steps"]
+        if not steps or steps[-1]["label"] != label: steps.append({"t": round(time.time() - CUR["t0"], 1), "label": label})
+        if time.time() - CUR["last"] < 1.0 and pct is not None and pct < 99: return
+        CUR["last"] = time.time()
+        rest("PATCH", f"jobs?id=eq.{CUR['id']}", json={"progress": {"label": label, "pct": pct, "steps": steps[-14:]}})
+    except Exception as e:
+        print("progress write failed:", e, flush=True)
+
 def say(project_id, body, kind="text", data=None):
     rest("POST", "messages", json={"project_id": project_id, "role": "fari", "kind": kind, "body": body, "data": data or {}})
 
@@ -54,8 +69,11 @@ You are answering the person's first message with a CONCEPT, before any detailed
  "impossible": null or one sentence if physics, law or safety rules it out, followed by the closest version that works}"""
 
 def do_concept(job, project):
+    step("Reading your idea", 8)
     msgs = rest("GET", f"messages?project_id=eq.{project['id']}&order=created_at")
+    step("Working out how it works and what it would cost", 30)
     text = ask(CONCEPT_SYSTEM, msgs[-1]["body"])
+    step("Writing up the concept", 88)
     c = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
     rest("PATCH", f"projects?id=eq.{project['id']}", json={
         "title": c["title"][:60], "stage": "designing",
@@ -71,8 +89,17 @@ def do_concept(job, project):
             "Full designs are part of the paid plans, from $29 a month. Pick a plan and I'll start right away.", kind="upgrade")
 
 def run_agent(project, brief, out, model):
-    r = subprocess.run([sys.executable, os.path.join(ENGINE, "agent.py"), brief, out, "--model", model], capture_output=True, text=True, timeout=6 * 3600)
-    return r.returncode == 0
+    # The agent prints "@@step {json}" lines as it works; they become the live progress the person sees.
+    err = open(os.path.join(WORK, f"{project['id']}.agent.log"), "w") if os.path.isdir(WORK) else subprocess.DEVNULL
+    p = subprocess.Popen([sys.executable, os.path.join(ENGINE, "agent.py"), brief, out, "--model", model],
+                         stdout=subprocess.PIPE, stderr=err, text=True)
+    t0 = time.time()
+    for line in p.stdout:
+        if line.startswith("@@step "):
+            try: d = json.loads(line[7:]); step(d["label"], d.get("pct"))
+            except Exception: pass
+        if time.time() - t0 > 6 * 3600: p.kill(); break
+    return p.wait() == 0
 
 def publish(project, out):
     prev = rest("GET", f"versions?project_id=eq.{project['id']}&select=number&order=number.desc&limit=1")
@@ -106,7 +133,9 @@ def do_build(job, project, revise=False):
     brief = project["brief"] if not revise else f"Existing design is in this folder. Conversation so far:\n{convo}\n\nApply the person's latest request, then pass every gate again."
     tries = int(job["input"].get("tries", 0))
     model = MODELS["rescue"] if tries >= 2 else MODELS["build"]     # the third and last attempt gets the strongest model
+    step("Starting the design", 5)
     ok = run_agent(project, brief, out, model)
+    step("Saving your design and pictures", 95)
     passed = os.path.exists(os.path.join(out, "gates_report.json")) and publish(project, out)
     if ok and passed:
         say(project["id"], "Designed and tested. Every check passed: the results are next to the pictures, and the exact parts list and price are below them.", kind="checks")
@@ -119,6 +148,8 @@ def do_build(job, project, revise=False):
             say(project["id"], "This one needs a person on our team to look at it. We'll message you here as soon as it passes every check.")
 
 def handle(job):
+    begin(job["id"])
+    step("Picked up your request", 3)
     project = rest("GET", f"projects?id=eq.{job['project_id']}")[0]
     if job["kind"] == "concept": do_concept(job, project)
     elif job["kind"] == "build": do_build(job, project)
