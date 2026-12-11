@@ -54,3 +54,28 @@ def kick():
 @app.function(image=light_image, secrets=[secret], schedule=modal.Period(minutes=10))
 def sweep():
     print(start_if_needed())
+
+
+# ---- Play: run the REAL Sunseeker firmware in its digital twin with settings chosen in the browser ----
+_TWIN = "/tmp/sunseeker_twin"
+def _twin():
+    import subprocess
+    if not os.path.exists(_TWIN):
+        d = "/app/engine/products/sunseeker/twin"
+        subprocess.run(f"g++ -O2 -std=c++17 -Imock -include mock/Arduino.h world.cpp ../firmware/*/*_main.cpp -o {_TWIN}", shell=True, cwd=d, check=True)
+    return _TWIN
+
+@app.function(image=engine_image, cpu=2.0, memory=2048, timeout=60, scaledown_window=600, max_containers=5)
+@modal.fastapi_endpoint(method="GET")
+def play(w: float = 1.0, h: float = 0.7, x: float = 0.3, y: float = 0.3, heading: float = 0.0,
+         sx: float = 0.7, sy: float = 0.4, sr: float = 0.12, soil: float = 1200, batt: float = 100,
+         wakes: int = 3, night: int = 0, cable: int = 0, seed: int = 1):
+    import subprocess, json
+    from fastapi import HTTPException
+    c = lambda v, lo, hi: max(lo, min(hi, v))
+    a = [c(w, .4, 2.0), c(h, .3, 1.2), c(x, .09, 1.9), c(y, .09, 1.1), c(heading, -720, 720), c(sx, 0, 2), c(sy, 0, 1.2),
+         c(sr, .05, .4), c(soil, 200, 2000), c(batt, 0, 100), int(c(wakes, 1, 6)), int(night > 0), int(cable > 0), int(c(seed, 0, 99999))]
+    a[2] = c(a[2], .1, a[0] - .1); a[3] = c(a[3], .1, a[1] - .1)       # the robot always starts on the desk
+    r = subprocess.run([_twin(), "play", *map(str, a)], capture_output=True, text=True, timeout=45)
+    if r.returncode: raise HTTPException(500, "simulation failed")
+    return json.loads(r.stdout)
