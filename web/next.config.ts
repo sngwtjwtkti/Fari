@@ -15,7 +15,8 @@ const nextConfig: NextConfig = {
       { source: "/account", destination: "/profile", permanent: false },
     ];
   },
-  experimental: { optimizePackageImports: ["three"] },
+  // keep visited screens for a bit, so switching tabs back and forth is instant
+  experimental: { optimizePackageImports: ["three"], staleTimes: { dynamic: 60, static: 300 } },
   images: { remotePatterns: [{ protocol: "https", hostname: "grmnqmtczjjpskbdyciu.supabase.co" }] },
 };
 export default nextConfig;
