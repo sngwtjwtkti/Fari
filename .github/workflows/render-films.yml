@@ -1,0 +1,32 @@
+name: Render product films
+on:
+  workflow_dispatch:
+    inputs:
+      films: { description: "Films to render", default: "levitate,ferro,ring,clock" }
+      samples: { description: "Samples per pixel", default: "256" }
+      stills: { description: "Only three stills of each", default: "false" }
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install modal
+      - name: Render on Modal
+        run: |
+          if [ "${{ inputs.stills }}" = "true" ]; then FILMS_OUT=films/out modal run films/render.py --films "${{ inputs.films }}" --samples "${{ inputs.samples }}" --stills
+          else modal run films/render.py --films "${{ inputs.films }}" --samples "${{ inputs.samples }}"; fi
+      - name: Push the results to a branch
+        run: |
+          git config user.name "fari-films" && git config user.email "films@users.noreply.github.com"
+          B="films-${{ github.run_id }}"
+          git checkout -b "$B"
+          git add -A web/public/films films/out 2>/dev/null || true
+          git commit -m "Rendered product films (${{ inputs.films }})" && git push origin "$B"
