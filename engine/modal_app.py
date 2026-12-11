@@ -21,7 +21,8 @@ engine_image = modal.Image.from_dockerfile(ROOT / "Dockerfile.worker", context_d
 light_image = modal.Image.debian_slim(python_version="3.12").pip_install("requests", "fastapi[standard]")
 
 @app.function(image=engine_image, secrets=[secret], volumes={"/work": work},
-              cpu=4.0, memory=8192, timeout=8 * 3600, max_containers=3)
+              cpu=8.0, memory=16384, timeout=8 * 3600, max_containers=3,
+              scaledown_window=600)   # stays warm 10 min after a job: the next design starts instantly, no idle cost beyond that
 def run():
     import subprocess
     work.reload()
