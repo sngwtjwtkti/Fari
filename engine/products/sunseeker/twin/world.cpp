@@ -40,6 +40,8 @@ static const double I_SLEEP      = 200e-6;             // sleep ceiling, A: data
                                                        // typical figure (no max published), so the twin uses 200 uA and bench step 9 must measure <= 200 uA
 
 struct Fall { std::string what; };
+struct Sample { double t, x, y, th, vL, vR, light, batt, soil; int boost, pump, leds, wake; };
+std::vector<Sample>* REC = nullptr; int WAKE_NO = 0; double lastRec = -1e18;
 int SLEEP_MOVING = 0, NO_BOOST = 0, LED_OFF_READS = 0, SLEEP_VIOL = 0;
 bool TRACE=false;
 struct World {
@@ -115,6 +117,7 @@ static void step(double dt) {
     S.minEdge = std::min(S.minEdge, edgeDist(wx, wy));
   }
   S.t_ms += dt * 1000;
+  if (REC && S.t_ms - lastRec >= 50) { lastRec = S.t_ms; REC->push_back({S.t_ms, S.x, S.y, S.th, S.vL, S.vR, light(S.x, S.y), 100.0 * S.battWh / S.battCap, S.soil, boostOn(), S.duty[D10] > 0, S.pin[D0] == HIGH, WAKE_NO}); }
   static double lastTr = -1e18; if (TRACE && S.t_ms - lastTr >= 250 && ((lastTr = S.t_ms), true)) printf("t=%7.0f x=%.3f y=%.3f th=%5.0f vL=%+.3f vR=%+.3f dutyL=%d,%d R=%d,%d\n",S.t_ms,S.x,S.y,fmod(S.th*57.3,360),S.vL,S.vR,S.duty[D6],S.duty[D7],S.duty[D8],S.duty[D9]);
 }
 
@@ -259,6 +262,21 @@ done:
 }
 
 int main(int argc, char** argv) {
+  if (argc > 1 && std::string(argv[1]) == "play") {
+    // ./twin play W H x y heading_deg sunx suny sunr soil battery_pct wakes night charging seed
+    auto A = [&](int i, double d) { return argc > i ? atof(argv[i]) : d; };
+    S = World(); S.rng.seed((unsigned)A(15, 1));
+    S.W = A(2, 1.0); S.H = A(3, 0.7); S.x = A(4, 0.5); S.y = A(5, 0.35); S.th = A(6, 0) * M_PI / 180;
+    S.sunx = A(7, 0.5); S.suny = A(8, 0.35); S.sunr = A(9, 0.15); S.soil = A(10, 1200);
+    S.battWh = S.battCap * A(11, 100) / 100; int wakes = (int)A(12, 4); S.night = A(13, 0) > 0; S.charging = A(14, 0) > 0;
+    std::vector<Sample> rec; REC = &rec; std::string fell; int done = 0;
+    try { for (int k = 0; k < wakes; k++) { WAKE_NO = k; wake(); done++; if (k + 1 < wakes) S.t_ms += 0; } }
+    catch (Fall& f) { fell = f.what; }
+    printf("{\"fell\":%s,\"why\":\"%s\",\"wakes\":%d,\"minEdgeMm\":%.1f,\"driveS\":%.1f,\"pumpS\":%.1f,\"best\":%.0f,\"light\":%.0f,\"s\":[", fell.empty() ? "false" : "true", fell.c_str(), done, S.minEdge * 1000, S.driveMs / 1000, S.pumpMs / 1000, bestReachable(), light(S.x, S.y));
+    for (size_t i = 0; i < rec.size(); i++) { auto& r = rec[i];
+      printf("%s[%.0f,%.4f,%.4f,%.3f,%.3f,%.3f,%.0f,%.2f,%.0f,%d,%d,%d,%d]", i ? "," : "", r.t, r.x, r.y, r.th, r.vL, r.vR, r.light, r.batt, r.soil, r.boost, r.pump, r.leds, r.wake); }
+    printf("]}\n"); return 0;
+  }
   if (argc > 1 && std::string(argv[1]) == "battery") {
     int N = argc > 2 ? atoi(argv[2]) : 20, falls = 0, first = argc > 3 ? atoi(argv[3]) : 7000; std::vector<double> days, drv, wh;
     for (int i = 0; i < N; i++) {
