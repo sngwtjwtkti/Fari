@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const origin = new URL(req.url).origin;
   const customer = await customerFor(user.id, user.email!);
-  const back = typeof body.back === "string" && body.back.startsWith("/") ? body.back : "/billing";
+  const back = typeof body.back === "string" && body.back.startsWith("/") ? body.back : "/profile/plan";
 
   if (body.kind === "extra") {
     const qty = Math.max(1, Math.min(50, Number(body.qty) || 1));

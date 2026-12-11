@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ProductThumb } from "@/components/three/ProductStage";
-import { sweepFor } from "@/components/three/product";
+import { sweepFor } from "@/components/three/sweep";
 import { Drawing } from "@/components/site/Drawing";
 
 const KIND: [RegExp, string][] = [[/cat|dog|pet|feeder|bird/i, "pets"], [/plant|garden|pot|soil|water/i, "garden"], [/coffee|kitchen|cook|scale|mug/i, "kitchen"], [/bike|outdoor|walk|run|hike/i, "outdoors"], [/ring|wear|watch|band/i, "wearables"], [/kid|child|baby|night|sleep|wake/i, "kids"], [/weather|home|door|key/i, "home"]];

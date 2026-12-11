@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/track";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -108,7 +109,7 @@ export function AuthSheet() {
       setError(/expired/i.test(error.message) ? "That code has expired. Tap Send a new code." : "That code doesn't match. Check the latest email and try again.");
       return;
     }
-    setStep("done");
+    setStep("done"); track("signed_in", { method: "email_code", mode });
     setTimeout(() => { setShown(false); setTimeout(() => { setOpen(false); setBusy(""); setStep("start"); router.push(next); router.refresh(); }, 280); }, 900);
   }
 

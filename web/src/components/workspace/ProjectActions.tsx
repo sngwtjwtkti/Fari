@@ -5,12 +5,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { PayButton } from "@/components/app/Pay";
 import { money, orderQuote } from "@/lib/pricing";
+import { track } from "@/lib/track";
 
 // "Design it" on a concept: uses one design from your plan and starts the engine.
 export function DesignIt({ id }: { id: string }) {
   const [state, setState] = useState<"idle" | "busy" | "upgrade" | "error">("idle");
   async function go() {
-    setState("busy");
+    setState("busy"); track("design_requested", { project: id });
     const { data, error } = await supabaseBrowser().rpc("request_design", { p_project: id });
     if (error) { setState("error"); return; }
     setState(data === "upgrade" ? "upgrade" : "idle");
@@ -30,7 +31,7 @@ export function Upgrade() {
   return (
     <div className="ws-up">
       <PayButton endpoint="/api/billing/checkout" body={{ plan: "maker", back: path }} className="btn btn-brand btn-s">Get Maker, $29/month</PayButton>
-      <Link href="/billing" className="btn btn-ghost btn-s">See all plans</Link>
+      <Link href="/profile/plan" className="btn btn-ghost btn-s">See all plans</Link>
     </div>
   );
 }

@@ -1,12 +1,13 @@
 "use client";
 import { useState } from "react";
+import { track } from "@/lib/track";
 
 // Buttons that open Stripe: a plan, extra designs, the billing portal, or an order.
 export function PayButton({ endpoint, body, children, className = "btn btn-brand" }: { endpoint: string; body?: Record<string, unknown>; children: React.ReactNode; className?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function go() {
-    setBusy(true); setError("");
+    setBusy(true); setError(""); track("checkout_opened", { endpoint, ...(body ?? {}) });
     const r = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j.url) { location.href = j.url; return; }

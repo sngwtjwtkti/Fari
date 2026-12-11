@@ -21,9 +21,9 @@ export type Stage = {
   dispose: () => void;
 };
 
-export function createStage(el: HTMLElement, opts: { shadows?: boolean; bloom?: number; envIntensity?: number } = {}): Stage {
+export function createStage(el: HTMLElement, opts: { shadows?: boolean; bloom?: number; envIntensity?: number; maxDpr?: number; samples?: number } = {}): Stage {
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.maxDpr ?? 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
@@ -59,11 +59,11 @@ export function createStage(el: HTMLElement, opts: { shadows?: boolean; bloom?: 
 
   const size = () => { const r = el.getBoundingClientRect(); return [Math.max(1, Math.round(r.width)), Math.max(1, Math.round(r.height))]; };
   let [w, h] = size();
-  const target = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+  const target = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: opts.samples ?? 4 });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), opts.bloom ?? 0.35, 0.42, 1.6);
-  composer.addPass(bloom);
+  if ((opts.bloom ?? 0.35) > 0) composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
   const resize = () => {

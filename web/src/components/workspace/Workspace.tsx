@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Mark } from "@/components/Logo";
 import { ProductStage } from "@/components/three/ProductStage";
-import { sweepFor } from "@/components/three/product";
+import { sweepFor } from "@/components/three/sweep";
 import "@/components/three/product.css";
+import { MicButton } from "@/components/app/MicButton";
+import "@/components/app/shell.css";
 import type { ProjectView, Stage } from "@/lib/types";
 import "./workspace.css";
 
@@ -107,9 +109,10 @@ export function Workspace({ p, onSend, working, readOnlyNote, actions }: {
           {onSend ? (
             <div className="compose">
               <label htmlFor="say" className="sr-only">Message Fari</label>
-              <textarea id="say" rows={2} value={draft} placeholder="Ask for a change, or ask anything"
+              <textarea id="say" rows={2} enterKeyHint="send" value={draft} placeholder="Ask for a change, or ask anything"
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
+              <span className="compose-mic"><MicButton value={draft} onChange={setDraft} size={38} /></span>
               <button className="compose-send" onClick={send} disabled={!draft.trim()} aria-label="Send">
                 <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </button>
