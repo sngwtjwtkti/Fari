@@ -17,7 +17,7 @@ app = modal.App("fari-engine")
 secret = modal.Secret.from_name("fari")
 work = modal.Volume.from_name("fari-work", create_if_missing=True)   # keeps each project's design folder for later revisions
 
-engine_image = modal.Image.from_dockerfile(ROOT / "Dockerfile.worker", context_dir=ROOT)
+engine_image = modal.Image.from_dockerfile(ROOT / "Dockerfile.worker", context_dir=ROOT).pip_install("fastapi[standard]")   # the play endpoint
 light_image = modal.Image.debian_slim(python_version="3.12").pip_install("requests", "fastapi[standard]")
 
 @app.function(image=engine_image, secrets=[secret], volumes={"/work": work},
