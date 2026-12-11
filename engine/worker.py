@@ -144,12 +144,18 @@ def do_build(job, project, revise=False):
     model = MODELS["rescue"] if tries >= 2 else MODELS["build"]     # the third and last attempt gets the strongest model
     step("Starting the design", 5)
     ok = run_agent(project, brief, out, model)
+    NOCREDIT = ("no credits remaining", "insufficient_quota", "credit balance is too low", "invalid_api_key", "Incorrect API key", "invalid x-api-key")
+    if not ok and os.environ.get("OPENROUTER_API_KEY") and not model.startswith("openrouter:") and any(k in (AGENT.get("err") or "") for k in NOCREDIT):
+        # the paid provider is out of credit: carry on in free test mode so the whole pipeline still gets exercised
+        free = os.environ.get("FARI_FREE_MODEL", "openrouter:openrouter/free")
+        print(f"{model} has no credit; continuing on {free}", flush=True); step("Continuing in free test mode", 5)
+        model = free; ok = run_agent(project, brief, out, model)
     try: rest("PATCH", f"jobs?id=eq.{CUR['id']}", json={"output": {"agent": dict(AGENT)}})
     except Exception as e: print("could not store agent report:", e, flush=True)
     step("Saving your design and pictures", 95)
     passed = os.path.exists(os.path.join(out, "gates_report.json")) and publish(project, out)
     err = (AGENT.get("err") or "")
-    if not ok and any(k in err for k in ("no credits remaining", "insufficient_quota", "invalid_api_key", "Incorrect API key")):
+    if not ok and any(k in err for k in NOCREDIT):
         # Not a design problem: the AI provider account is out of credit or the key is wrong. Retrying only wastes the person's time.
         print("PROVIDER PROBLEM:", err.strip().splitlines()[-1][:300], flush=True)
         say(project["id"], "I couldn't start your design because our design engine is temporarily unavailable. Nothing is wrong with your idea, and this is not counted against you. Please try again in a little while.", kind="checks")
