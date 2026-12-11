@@ -3,7 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Mark } from "@/components/Logo";
-import { ModelViewer } from "./ModelViewer";
+import { ProductStage } from "@/components/three/ProductStage";
+import { sweepFor } from "@/components/three/product";
+import "@/components/three/product.css";
 import type { ProjectView, Stage } from "@/lib/types";
 import "./workspace.css";
 
@@ -25,7 +27,9 @@ export function Workspace({ p, onSend, working, readOnlyNote, actions }: {
 }) {
   const [draft, setDraft] = useState("");
   const [sendError, setSendError] = useState("");
-  const [view, setView] = useState<"3d" | "photos">(p.images.length ? "photos" : "3d");
+  const [picked, setView] = useState<"3d" | "photos" | null>(null);
+  const view = picked ?? (p.model ? "3d" : "photos");
+  const sweep = sweepFor(p.id === "demo" ? "sunseeker-demo" : p.id);
   const [img, setImg] = useState(0);
   const [tab, setTab] = useState<Tab>("proof");
   const [pane, setPane] = useState<Pane>("stage");
@@ -36,7 +40,6 @@ export function Workspace({ p, onSend, working, readOnlyNote, actions }: {
   const hasVisual = p.images.length > 0 || !!p.model;
   const price = p.price != null ? money(p.price) : p.priceLow != null ? `${money(p.priceLow)} to ${money(p.priceHigh)}` : null;
 
-  useEffect(() => { if (!p.model && view === "3d" && p.images.length) setView("photos"); }, [p.model, p.images.length, view]);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" }); }, [p.messages.length, working]);
 
   async function send() {
@@ -52,7 +55,9 @@ export function Workspace({ p, onSend, working, readOnlyNote, actions }: {
     <div className="ws" data-pane={pane}>
       {/* ── Top bar ── */}
       <header className="ws-top">
-        <Link href="/make" className="ws-home" aria-label="All your projects"><Mark size={26} /></Link>
+        <Link href="/make" className="ws-home" aria-label="Back to your studio">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3.5 5.5 9l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </Link>
         <div className="ws-id">
           <h1 className="ws-title">{p.title}</h1>
           <ol className="rail" aria-label={`Progress: ${STAGES[stageIdx].label}`}>
@@ -113,25 +118,25 @@ export function Workspace({ p, onSend, working, readOnlyNote, actions }: {
           ) : (
             <div className="talk-readonly">
               <p>{readOnlyNote}</p>
-              <Link href="/" className="btn btn-cobalt btn-s">Start your own<span className="fold-key" aria-hidden="true" /></Link>
+              <Link href="/" className="btn btn-brand btn-s">Start your own</Link>
             </div>
           )}
         </section>
 
         {/* ── Stage: the thing itself ── */}
-        <section className="stage" aria-label="Your design">
+        <section className="stage sweep" aria-label="Your design" style={{ ["--wall" as string]: sweep.wall, ["--floor" as string]: sweep.floor }}>
           {hasVisual ? (
             <>
               <div className="stage-tools">
                 <div className="seg" role="group" aria-label="View">
-                  {p.images.length > 0 && <button aria-pressed={view === "photos"} onClick={() => setView("photos")}>Renders</button>}
-                  {p.model && <button aria-pressed={view === "3d"} onClick={() => setView("3d")}>3D model</button>}
+                  {p.model && <button aria-pressed={view === "3d"} onClick={() => setView("3d")}>3D</button>}
+                  {p.images.length > 0 && <button aria-pressed={view === "photos"} onClick={() => setView("photos")}>Engineering renders</button>}
                 </div>
-                {view === "3d" && <span className="stage-hint">Drag to turn, scroll to zoom</span>}
+                {view === "3d" && <span className="stage-hint">Drag to turn it. Scroll to zoom.</span>}
               </div>
               <div className="stage-canvas">
                 {view === "3d" && p.model ? (
-                  <ModelViewer src={p.model} label={`3D model of ${p.title}`} variant="stage" />
+                  <ProductStage src={p.model} sweep={sweep} label={`3D model of ${p.title}. Drag to turn it.`} />
                 ) : (
                   <Image key={p.images[img]?.src} className="stage-img" src={p.images[img].src} alt={p.images[img].alt} fill sizes="(max-width: 1100px) 100vw, 55vw" priority />
                 )}
@@ -199,7 +204,7 @@ export function Workspace({ p, onSend, working, readOnlyNote, actions }: {
                           </span>
                           <div className="check-main">
                             <strong className="check-name">{c.name}</strong>
-                            <span className="check-result num">{c.result}</span>
+                            {!/^pass(ed)?$/i.test(c.result) && <span className="check-result num">{c.result}</span>}
                             <span className="check-how">{c.plain}{c.detail ? `. ${c.detail}.` : "."}</span>
                           </div>
                         </li>

@@ -1,0 +1,16 @@
+/* The studio sweep: a seamless paper backdrop that curves from wall to floor. */
+.sweep { --wall: #eeeaff; --floor: #d6ccff; position: relative; isolation: isolate; overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 50% 18%, rgba(255,255,255,.75), transparent 62%),
+    linear-gradient(180deg, var(--wall) 0%, var(--wall) 44%, color-mix(in oklab, var(--wall), var(--floor) 55%) 64%, var(--floor) 100%); }
+.sweep::after { content: ""; position: absolute; inset: auto 0 0; height: 38%; z-index: -1;
+  background: radial-gradient(70% 90% at 50% 100%, color-mix(in oklab, var(--floor), #000 4%), transparent 70%); }
+.pstage { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+.pstage:active { cursor: grabbing; }
+.pstage-note { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: rgba(23,19,46,.55); font-weight: 600; font-size: 14px; text-align: center; padding: 24px; }
+.pstage-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(23,19,46,.12); border-top-color: rgba(23,19,46,.5); animation: pspin .8s linear infinite; }
+@keyframes pspin { to { transform: rotate(1turn); } }
+.pthumb { position: absolute; inset: 0; display: grid; place-items: center; }
+.pthumb img { width: 100%; height: 100%; object-fit: cover; animation: pfade .5s var(--ease-out); }
+@keyframes pfade { from { opacity: 0; transform: scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .pthumb img, .pstage-spin { animation: none; } }
