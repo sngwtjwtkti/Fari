@@ -29,6 +29,7 @@ export function AuthSheet() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [wait, setWait] = useState(0);
+  const [sentAt, setSentAt] = useState("");
   const [drag, setDrag] = useState(0);
   const sheet = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -103,6 +104,7 @@ export function AuthSheet() {
     if (error) { setError(authMessage(error.message)); return; }
     if (step === "code") setInfo("New code sent. Check your inbox.");
     setStep("code"); setCode(""); setWait(30);
+    setSentAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   }
 
   async function verify(token: string) {
@@ -115,7 +117,7 @@ export function AuthSheet() {
       setBusy(""); setCode("");
       // Supabase says "expired or invalid" for a wrong, replaced or used code alike, so don't claim it expired.
       setError(/rate|too many/i.test(error.message) ? "Too many tries. Wait a minute, then try again."
-        : "That code didn't work. Use the newest email: each new code replaces the one before it.");
+        : `That wasn't the code sent at ${sentAt}. Open the newest email from Fari (subject starts with the code) and type that one. Each new code replaces the one before.`);
       return;
     }
     setStep("done"); track("signed_in", { method: "email_code", mode });
@@ -130,7 +132,7 @@ export function AuthSheet() {
   if (!open) return null;
   const title = step === "code" ? "Check your email" : step === "done" ? "You're in" : mode === "signin" ? "Welcome back" : "Let's make something";
   const sub = step === "code"
-    ? <>Enter the 6-digit code we sent to <strong>{email}</strong>.</>
+    ? <>Enter the 6-digit code we sent to <strong>{email}</strong> at <strong>{sentAt}</strong>. It&apos;s the first thing in the email&apos;s subject, so you can read it from the notification.</>
     : step === "done" ? "Taking you there now."
     : opts.note || (mode === "signin" ? "Sign in to pick up where you left off." : "Free to start. No card, no engineering degree.");
 
