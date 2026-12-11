@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       python3 python3-pip python3-venv g++ make curl ca-certificates git \
       calculix-ccx blender libgl1 libglu1-mesa libxrender1 libxcursor1 libxft2 libxinerama1 universal-ctags \
     && rm -rf /var/lib/apt/lists/*
-RUN pip3 install --no-cache-dir build123d gmsh numpy matplotlib requests openai
+RUN pip3 install --no-cache-dir build123d gmsh numpy matplotlib requests openai anthropic
 RUN curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=/usr/local/bin sh -s 1.1.1 \
     && arduino-cli config init \
     && arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json \
