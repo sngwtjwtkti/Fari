@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Workspace } from "@/components/workspace/Workspace";
 import { DesignIt, OrderButton, ProjectMenu, Upgrade } from "@/components/workspace/ProjectActions";
+import { track } from "@/lib/track";
 import type { Check, Message, Part, ProjectView, Stage } from "@/lib/types";
 
 type Row = Record<string, unknown>;
@@ -61,7 +62,7 @@ export function LiveProject({ id }: { id: string }) {
 
   const send = useCallback(async (text: string) => {
     const { error } = await sb.from("messages").insert({ project_id: id, role: "user", body: text });
-    if (!error) load();
+    if (!error) { load(); track("message_sent", { project: id }); }
     return !error;
   }, [sb, id, load]);
 

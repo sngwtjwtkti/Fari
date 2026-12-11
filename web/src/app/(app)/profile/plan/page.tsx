@@ -1,8 +1,9 @@
-import { getMe, designsLeft } from "@/components/app/AppShell";
+import { getMe, designsLeft } from "@/lib/me";
+import { SubHead } from "@/components/app/Rows";
 import { PayButton, ExtraDesigns } from "@/components/app/Pay";
 import { PLANS } from "@/lib/content/plans";
 
-export const metadata = { title: "Plan" };
+export const metadata = { title: "Plan & billing" };
 
 export default async function Billing({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
   const me = (await getMe())!;
@@ -12,8 +13,8 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
   const label = me.plan[0].toUpperCase() + me.plan.slice(1);
   const free = me.plan === "free";
   return (
-    <main>
-      <div className="ap-head"><div><h1 className="display">Plan</h1><p>Concepts are always free. A plan adds full, tested designs every month.</p></div></div>
+    <main className="profile profile-wide">
+      <SubHead title="Plan & billing" />
       {paid === "plan" && <p className="ap-banner">You&apos;re on a paid plan now. It can take a few seconds to show here.</p>}
       {paid === "extra" && <p className="ap-banner">Extra designs added to your account.</p>}
 

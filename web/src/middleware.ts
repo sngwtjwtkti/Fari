@@ -15,16 +15,18 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await supabase.auth.getUser();
+  // getClaims checks the session token locally (asymmetric keys), so no round trip to the auth server on every tap
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
   const p = req.nextUrl.pathname;
   if (user && (p === "/signin" || p === "/signup")) {
     const url = req.nextUrl.clone(); url.pathname = safeNext(req.nextUrl.searchParams.get("next")); url.search = "";
     return NextResponse.redirect(url);
   }
-  if (!user && ((p.startsWith("/make") && p !== "/make/demo") || p.startsWith("/account") || p.startsWith("/orders") || p.startsWith("/billing"))) {
+  if (!user && ((p.startsWith("/make") && p !== "/make/demo") || ["/account", "/orders", "/billing", "/creations", "/profile", "/admin"].some((x) => p.startsWith(x)))) {
     const url = req.nextUrl.clone(); url.pathname = "/signin"; url.searchParams.set("next", p);
     return NextResponse.redirect(url);
   }
   return res;
 }
-export const config = { matcher: ["/make/:path*", "/account/:path*", "/orders/:path*", "/billing/:path*", "/signin", "/signup", "/api/:path*", "/auth/:path*"] };
+export const config = { matcher: ["/make/:path*", "/account/:path*", "/orders/:path*", "/billing/:path*", "/creations/:path*", "/profile/:path*", "/admin/:path*", "/signin", "/signup"] };

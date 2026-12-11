@@ -1,6 +1,6 @@
 "use client";
 import { ProductThumb } from "@/components/three/ProductStage";
-import { sweepFor } from "@/components/three/product";
+import { sweepFor } from "@/components/three/sweep";
 import { Drawing } from "@/components/site/Drawing";
 
 export function OrderArt({ id, model, cacheKey }: { id: string; model?: string; cacheKey?: string }) {

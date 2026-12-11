@@ -1,25 +1,16 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/Logo";
-import { supabaseServer } from "@/lib/supabase/server";
+import { getMe, designsLeft } from "@/lib/me";
 import { AppNav } from "./AppNav";
-import { UserMenu } from "./UserMenu";
+import { Analytics } from "./Analytics";
 import "@/components/three/product.css";
 import "./shell.css";
 
-export type Me = { id: string; email: string; name: string; plan: string; used: number; allowance: number; extra: number; periodEnd: string | null };
-const ALLOW: Record<string, number> = { free: 0, maker: 3, pro: 15, studio: 80 };
+export { getMe, designsLeft } from "@/lib/me";
+export type { Me } from "@/lib/me";
 
-export async function getMe(): Promise<Me | null> {
-  const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return null;
-  const { data: p } = await sb.from("profiles").select("display_name,plan,designs_used,extra_designs,period_end").eq("id", user.id).single();
-  return { id: user.id, email: user.email ?? "", name: p?.display_name || user.email?.split("@")[0] || "", plan: p?.plan ?? "free", used: p?.designs_used ?? 0, allowance: ALLOW[p?.plan ?? "free"] ?? 0, extra: p?.extra_designs ?? 0, periodEnd: p?.period_end ?? null };
-}
-export const designsLeft = (me: Me) => Math.max(0, me.allowance - me.used) + me.extra;
-
-// The signed-in product: one light bar on top, a tab bar on phones, and your designs left always in view.
+// The signed-in product. Desktop: one light bar on top. Phone: a native tab bar at the bottom.
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const me = await getMe();
   if (!me) redirect("/signin?next=/make");
@@ -28,15 +19,16 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const pct = total ? Math.round((left / total) * 100) : 0;
   return (
     <div className="app">
+      <Analytics id={me.id} email={me.email} name={me.name} plan={me.plan} />
       <header className="bar">
-        <Link href="/make" className="bar-logo" aria-label="Your studio"><Logo size={24} /></Link>
+        <Link href="/make" className="bar-logo" aria-label="Home"><Logo size={24} /></Link>
         <AppNav where="top" />
         <div className="bar-r">
-          <Link href="/billing" className={`left-pill${left ? "" : " none"}`} title="Full designs left">
+          <Link href="/profile/plan" className={`left-pill${left ? "" : " none"}`}>
             <span className="left-ring" style={{ ["--p" as string]: `${pct}%` }} aria-hidden="true" />
-            {me.plan === "free" && !me.extra ? <>Free plan<b>Upgrade</b></> : <><span className="num">{left}</span>{left === 1 ? " design left" : " designs left"}</>}
+            {me.plan === "free" && !me.extra ? <>Free plan<b>Upgrade</b></> : <><span className="num">{left}</span>&nbsp;{left === 1 ? "design left" : "designs left"}</>}
           </Link>
-          <UserMenu name={me.name} email={me.email} />
+          <Link href="/profile" className="me-btn" aria-label="Your profile">{me.name.slice(0, 1).toUpperCase()}</Link>
         </div>
       </header>
       <div className="app-main">{children}</div>

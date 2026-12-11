@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
+import { getMe } from "@/lib/me";
 import { Drawing } from "@/components/site/Drawing";
 import { LiveRefresh } from "@/components/app/LiveRefresh";
 import { OrderArt } from "@/components/app/OrderArt";
@@ -9,8 +10,8 @@ const STEPS: [string, string][] = [["paid", "Paid"], ["in_production", "Being ma
 const LABEL: Record<string, string> = { paid: "Paid, sourcing parts", in_production: "Being made", shipped: "On its way", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded" };
 
 export default async function Orders({ searchParams }: { searchParams: Promise<{ placed?: string }> }) {
-  const sb = await supabaseServer();
-  const { data: orders } = await sb.from("orders").select("id,project_id,status,amount_cents,qty,created_at,title,shipping").in("status", ["paid", "in_production", "shipped", "delivered", "cancelled", "refunded"]).order("created_at", { ascending: false });
+  const [sb, me] = await Promise.all([supabaseServer(), getMe()]);
+  const { data: orders } = await sb.from("orders").select("id,project_id,status,amount_cents,qty,created_at,title,shipping").eq("owner", me!.id).in("status", ["paid", "in_production", "shipped", "delivered", "cancelled", "refunded"]).order("created_at", { ascending: false });
   const pids = [...new Set((orders ?? []).map((o) => o.project_id))];
   const { data: versions } = pids.length ? await sb.from("versions").select("project_id,number,files").in("project_id", pids).order("number", { ascending: false }) : { data: [] };
   const latest = new Map<string, { n: number; model?: string }>();
