@@ -34,6 +34,8 @@ export function AuthSheet() {
   const input = useRef<HTMLInputElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
   const dragStart = useRef<number | null>(null);
+  const sending = useRef(false);   // one email request at a time: a second one would kill the first code
+  const checking = useRef(false);  // one code check at a time: a code works once
 
   const next = safeNext(opts.next, "/make");
   const mode = opts.mode ?? "signup";
@@ -92,8 +94,11 @@ export function AuthSheet() {
   async function sendCode(e?: React.FormEvent) {
     e?.preventDefault();
     if (!EMAIL_RE.test(email)) { setError("Type your full email address, like you@example.com."); input.current?.focus(); return; }
+    if (sending.current) return;
+    sending.current = true;
     setError(""); setInfo(""); setBusy("email");
     const { error } = await supabaseBrowser().auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+    sending.current = false;
     setBusy("");
     if (error) { setError(authMessage(error.message)); return; }
     if (step === "code") setInfo("New code sent. Check your inbox.");
@@ -101,12 +106,16 @@ export function AuthSheet() {
   }
 
   async function verify(token: string) {
-    if (busy === "verify") return;
+    if (checking.current) return;
+    checking.current = true;
     setError(""); setBusy("verify");
     const { error } = await supabaseBrowser().auth.verifyOtp({ email: email.trim(), token, type: "email" });
+    checking.current = false;
     if (error) {
       setBusy(""); setCode("");
-      setError(/expired/i.test(error.message) ? "That code has expired. Tap Send a new code." : "That code doesn't match. Check the latest email and try again.");
+      // Supabase says "expired or invalid" for a wrong, replaced or used code alike, so don't claim it expired.
+      setError(/rate|too many/i.test(error.message) ? "Too many tries. Wait a minute, then try again."
+        : "That code didn't work. Use the newest email: each new code replaces the one before it.");
       return;
     }
     setStep("done"); track("signed_in", { method: "email_code", mode });

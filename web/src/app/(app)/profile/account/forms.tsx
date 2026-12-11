@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Field } from "@/components/auth/AuthShell";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -26,6 +26,7 @@ export function EmailForm({ current }: { current: string }) {
   const [email, setEmail] = useState(current); const [busy, setBusy] = useState(false); const [s, setS] = useState<Status>(null);
   const [step, setStep] = useState<"edit" | "code">("edit"); const [code, setCode] = useState("");
   const router = useRouter();
+  const checking = useRef(false);
   async function send(e: React.FormEvent) {
     e.preventDefault(); if (!EMAIL_RE.test(email)) { setS({ kind: "err", text: "Enter a full email address." }); return; }
     setBusy(true); const { error } = await supabaseBrowser().auth.updateUser({ email }); setBusy(false);
@@ -33,7 +34,8 @@ export function EmailForm({ current }: { current: string }) {
     setStep("code"); setS({ kind: "ok", text: `We sent a 6-digit code to ${email}.` });
   }
   async function verify(token: string) {
-    setBusy(true); const { error } = await supabaseBrowser().auth.verifyOtp({ email, token, type: "email_change" }); setBusy(false);
+    if (checking.current) return; checking.current = true;
+    setBusy(true); const { error } = await supabaseBrowser().auth.verifyOtp({ email, token, type: "email_change" }); setBusy(false); checking.current = false;
     if (error) { setCode(""); setS({ kind: "err", text: "That code doesn't match. Check the latest email." }); return; }
     setStep("edit"); setS({ kind: "ok", text: "Email changed." }); router.refresh();
   }
