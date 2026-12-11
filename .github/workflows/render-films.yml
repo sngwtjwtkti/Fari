@@ -28,5 +28,5 @@ jobs:
           git config user.name "fari-films" && git config user.email "films@users.noreply.github.com"
           B="films-${{ github.run_id }}"
           git checkout -b "$B"
-          git add -A web/public/films films/out 2>/dev/null || true
+          for p in web/public/films films/out; do [ -e "$p" ] && git add -A "$p"; done
           git commit -m "Rendered product films (${{ inputs.films }})" && git push origin "$B"
