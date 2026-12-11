@@ -9,6 +9,7 @@ import "@/components/three/product.css";
 import { MicButton } from "@/components/app/MicButton";
 import "@/components/app/shell.css";
 import type { ProjectView, Stage } from "@/lib/types";
+import { WorkCard, type WorkInfo } from "./WorkCard";
 import "./workspace.css";
 
 const STAGES: { key: Stage[]; label: string }[] = [
@@ -24,8 +25,8 @@ const money = (cents?: number) => (cents == null ? "" : `$${(cents / 100).toLoca
 
 export type WorkspaceActions = { order?: React.ReactNode; designIt?: React.ReactNode; upgrade?: React.ReactNode; files?: { label: string; note: string; href: string }[]; menu?: React.ReactNode };
 
-export function Workspace({ p, onSend, working, readOnlyNote, actions }: {
-  p: ProjectView; onSend?: (text: string) => Promise<boolean>; working?: string | null; readOnlyNote?: string; actions?: WorkspaceActions;
+export function Workspace({ p, onSend, working, work, readOnlyNote, actions }: {
+  p: ProjectView; onSend?: (text: string) => Promise<boolean>; working?: string | null; work?: WorkInfo | null; readOnlyNote?: string; actions?: WorkspaceActions;
 }) {
   const [draft, setDraft] = useState("");
   const [sendError, setSendError] = useState("");
@@ -42,7 +43,7 @@ export function Workspace({ p, onSend, working, readOnlyNote, actions }: {
   const hasVisual = p.images.length > 0 || !!p.model;
   const price = p.price != null ? money(p.price) : p.priceLow != null ? `${money(p.priceLow)} to ${money(p.priceHigh)}` : null;
 
-  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" }); }, [p.messages.length, working]);
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" }); }, [p.messages.length, working, work?.label]);
 
   async function send() {
     const t = draft.trim(); if (!t || !onSend) return;
@@ -98,7 +99,7 @@ export function Workspace({ p, onSend, working, readOnlyNote, actions }: {
               </div>
             ))}
             {p.stage === "concept" && !working && actions?.designIt}
-            {working && (
+            {work ? <WorkCard w={work} /> : working && (
               <div className="msg-fari msg-working" aria-live="polite">
                 <span className="msg-who"><Mark size={14} className="folding" />Fari is working</span>
                 <p>{working}</p>
@@ -163,8 +164,10 @@ export function Workspace({ p, onSend, working, readOnlyNote, actions }: {
             </>
           ) : (
             <div className="stage-empty">
-              <div className="fold-anim" aria-hidden="true"><Mark size={64} className="folding" /></div>
-              <p>{working ?? "Your design will appear here."}</p>
+              {work ? <WorkCard w={work} big /> : <>
+                <div className="fold-anim" aria-hidden="true"><Mark size={64} className="folding" /></div>
+                <p>{working ?? "Your design will appear here."}</p>
+              </>}
             </div>
           )}
         </section>
