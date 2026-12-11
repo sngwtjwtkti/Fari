@@ -7,6 +7,16 @@ export function FilmCarousel({ onPick }: { onPick: (f: Film) => void }) {
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [hold, setHold] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const box = useRef<HTMLElement>(null);
+
+  // films only play while the row is on screen, so nothing runs ahead while you read the top
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const el = track.current; if (!el) return;
@@ -26,9 +36,10 @@ export function FilmCarousel({ onPick }: { onPick: (f: Film) => void }) {
   useEffect(() => {
     if (matchMedia("(min-width: 901px)").matches) return;
     track.current?.querySelectorAll("video").forEach((v, i) => {
-      if (i === active) { v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
+      if (i === active && seen) { if (v.ended) v.currentTime = 0; v.play().catch(() => {}); } else v.pause();
     });
-  }, [active]);
+  }, [active, seen]);
+  useEffect(() => { if (!seen) track.current?.querySelectorAll("video").forEach((v) => v.pause()); }, [seen]);
 
   const go = useCallback((i: number) => {
     const el = track.current; if (!el) return;
@@ -37,10 +48,10 @@ export function FilmCarousel({ onPick }: { onPick: (f: Film) => void }) {
   }, []);
 
   // move on by itself when a film ends, unless someone is touching the row
-  const ended = (i: number) => { if (!hold && i === active) go((i + 1) % FILMS.length); };
+  const ended = (i: number) => { if (!hold && seen && i === active) go((i + 1) % FILMS.length); };
 
   return (
-    <section className="films" aria-label="Wild things to start from" onPointerDown={() => setHold(true)} onMouseLeave={() => setHold(false)}>
+    <section ref={box} className={`films${seen ? " seen" : ""}`} aria-label="Wild things to start from" onPointerDown={() => setHold(true)} onMouseLeave={() => setHold(false)}>
       <div className="films-h"><h2>Start from something wild</h2><span>{active + 1} / {FILMS.length}</span></div>
       <div className="films-track" ref={track}>
         {FILMS.map((f, i) => (

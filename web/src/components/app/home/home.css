@@ -70,7 +70,7 @@
 .film-cta:active { transform: scale(.95); }
 .film-bar { position: absolute; left: 16px; right: 16px; top: 14px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.22); overflow: hidden; }
 .film-bar i { display: block; height: 100%; width: 0; background: #fff; border-radius: 3px; }
-.film.on .film-bar i { animation: fbar var(--len, 6s) linear forwards; }
+.films.seen .film.on .film-bar i { animation: fbar var(--len, 6s) linear forwards; }
 @keyframes fbar { to { width: 100%; } }
 .films-dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
 .films-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 999px; background: #d9d5e8; cursor: pointer; transition: width .3s var(--ease-out), background .2s; }
