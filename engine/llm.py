@@ -87,14 +87,62 @@ class CompatSession:
         for cid, out in outputs: self.msgs.append({"role": "tool", "tool_call_id": cid, "content": out})
         return self._call()
 
+# ---------- Anthropic: Messages API (Claude) ----------
+class AnthropicSession:
+    """Claude as the design agent. The whole assistant message (thinking blocks included) is sent back each turn, as the API requires.
+    The system prompt, tools and the latest turn carry cache markers, so each turn pays full price only for what is new."""
+    def __init__(self, model, effort, system, tools):
+        import anthropic
+        self.c = anthropic.Anthropic(timeout=1800, max_retries=4)
+        self.model, self.msgs = model, []
+        self.system = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]
+        self.tools = [{"name": t["name"], "description": t["description"], "input_schema": t["parameters"]} for t in tools]
+        self.web = {"type": "web_search_20250305", "name": "web_search", "max_uses": 8}     # sourcing parts and datasheets
+        self.use_web = os.environ.get("FARI_ANTHROPIC_WEB", "1") != "0"
+
+    def _call(self):
+        import anthropic
+        # cache everything up to the newest message
+        for m in self.msgs:
+            if isinstance(m["content"], list):
+                for b in m["content"]:
+                    if isinstance(b, dict): b.pop("cache_control", None)
+        last = self.msgs[-1]
+        if isinstance(last["content"], str): last["content"] = [{"type": "text", "text": last["content"]}]
+        if isinstance(last["content"][-1], dict): last["content"][-1]["cache_control"] = {"type": "ephemeral"}
+        def go(tools):
+            with self.c.messages.stream(model=self.model, max_tokens=64000, system=self.system, tools=tools, messages=self.msgs) as st:
+                return st.get_final_message()
+        try: r = go(self.tools + ([self.web] if self.use_web else []))
+        except anthropic.BadRequestError as e:
+            if not self.use_web or "web_search" not in str(e): raise
+            self.use_web = False; r = go(self.tools)        # the web-search tool name was refused: continue without it
+        self.msgs.append({"role": "assistant", "content": [b.model_dump(exclude_none=True) for b in r.content]})
+        u = r.usage
+        usage = {"in": u.input_tokens or 0, "out": u.output_tokens or 0,
+                 "cache_read": getattr(u, "cache_read_input_tokens", 0) or 0, "cache_write": getattr(u, "cache_creation_input_tokens", 0) or 0}
+        calls = [Call(b.id, b.name, b.input or {}) for b in r.content if b.type == "tool_use"]
+        return Step(calls, usage, "".join(b.text for b in r.content if b.type == "text"))
+
+    def start(self, text): self.msgs.append({"role": "user", "content": text}); return self._call()
+    def nudge(self, text): self.msgs.append({"role": "user", "content": text}); return self._call()
+    def reply(self, outputs):
+        self.msgs.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": cid, "content": out} for cid, out in outputs]})
+        return self._call()
+
 def session(spec, system, tools, cache_key=None):
     provider, model, effort = split(spec)
+    if provider == "anthropic": return AnthropicSession(model, effort, system, tools)
     if provider == "openai": return OpenAISession(model, effort, system, tools, cache_key)
     if provider in COMPAT_BASE: return CompatSession(provider, model, system, tools)
     raise ValueError(f"unknown provider in model spec {spec!r}")
 
 def text(spec, system, user):
     provider, model, effort = split(spec)
+    if provider == "anthropic":
+        import anthropic
+        r = anthropic.Anthropic(timeout=600, max_retries=4).messages.create(model=model, max_tokens=8000, system=system, messages=[{"role": "user", "content": user}])
+        return "".join(b.text for b in r.content if b.type == "text")
     if provider == "openai":
         r = _openai().responses.create(model=model, instructions=system, input=[{"role": "user", "content": user}],
                                        reasoning={"effort": effort or "low"}, max_output_tokens=4000, store=False)

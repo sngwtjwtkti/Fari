@@ -12,15 +12,17 @@ Why these (Dec 2026, Terminal-Bench 4.0 on Vals.ai, same harness for every model
   GPT-6.1 Terra 49.49%                   <- half Sol's price; Fari's concept replies"""
 import os
 
+_CLAUDE = bool(os.environ.get("ANTHROPIC_API_KEY"))     # when the Anthropic key is in the engine's secrets, Claude does the designing
 MODELS = {   # OpenAI for every job: one key (OPENAI_API_KEY). Kimi stays available per job, e.g. FARI_MODEL_RESCUE=moonshot:kimi-k3.1-pro
-    "chat":   os.environ.get("FARI_MODEL_CHAT",   "openai:gpt-6.1-terra"),     # concept replies, short answers
-    "build":  os.environ.get("FARI_MODEL_BUILD",  "openai:gpt-6.1-sol"),       # the design agent: CAD, circuits, firmware, fixing failed gates
-    "rescue": os.environ.get("FARI_MODEL_RESCUE", "openai:gpt-6.1-sol@max"),   # third and last attempt, at maximum reasoning effort
+    "chat":   os.environ.get("FARI_MODEL_CHAT",   "anthropic:claude-opus-5-5" if _CLAUDE else "openai:gpt-6.1-terra"),     # concept replies, short answers
+    "build":  os.environ.get("FARI_MODEL_BUILD",  "anthropic:claude-opus-5-5" if _CLAUDE else "openai:gpt-6.1-sol"),       # the design agent: CAD, circuits, firmware, fixing failed gates
+    "rescue": os.environ.get("FARI_MODEL_RESCUE", "anthropic:claude-opus-5-5" if _CLAUDE else "openai:gpt-6.1-sol@max"),   # third and last attempt, at maximum reasoning effort
 }
 # "@effort" sets the reasoning effort for OpenAI models (low, medium, high, xhigh, max). Default for the build agent: high.
 
 # USD per million tokens: input, output, cache write, cache read. List prices, Dec 2026.
 PRICES = {
+    "anthropic:claude-opus-5-5": (4.00, 20.00, 5.00, 0.20),   # Anthropic list price, Sept 2026
     "openai:gpt-6.1-sol":     (2.00, 10.00, 2.50, 0.10),
     "openai:gpt-6.1-terra":   (1.00, 5.00, 1.25, 0.05),
     "moonshot:kimi-k3.1-pro": (2.00, 10.00, 2.00, 0.20),
