@@ -148,6 +148,12 @@ def do_build(job, project, revise=False):
     except Exception as e: print("could not store agent report:", e, flush=True)
     step("Saving your design and pictures", 95)
     passed = os.path.exists(os.path.join(out, "gates_report.json")) and publish(project, out)
+    err = (AGENT.get("err") or "")
+    if not ok and any(k in err for k in ("no credits remaining", "insufficient_quota", "invalid_api_key", "Incorrect API key")):
+        # Not a design problem: the AI provider account is out of credit or the key is wrong. Retrying only wastes the person's time.
+        print("PROVIDER PROBLEM:", err.strip().splitlines()[-1][:300], flush=True)
+        say(project["id"], "I couldn't start your design because our design engine is temporarily unavailable. Nothing is wrong with your idea, and this is not counted against you. Please try again in a little while.", kind="checks")
+        return
     if ok and passed:
         say(project["id"], "Designed and tested. Every check passed: the results are next to the pictures, and the exact parts list and price are below them.", kind="checks")
     else:
