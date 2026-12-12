@@ -272,5 +272,73 @@
     "sources": [
       "https://thepihut.com/products/panel-mount-cable-usb-c-to-micro-b-male-30cm"
     ]
+  },
+  "pololu-37d-50-1": {
+    "name": "Pololu 37D mm 12V metal gearmotor 50:1 (#4743)",
+    "kind": "gearmotor",
+    "price_usd": 38.95,
+    "mass_g": 190,
+    "dims_mm": [
+      37,
+      37,
+      86
+    ],
+    "supply": {
+      "v": [
+        6,
+        12
+      ]
+    },
+    "stall_kgcm_12v": 21,
+    "no_load_rpm_12v": 200,
+    "stall_a_12v": 5.5,
+    "sources": [
+      "https://www.pololu.com/product/4743"
+    ]
+  },
+  "sts3215-servo": {
+    "name": "Feetech STS3215 smart servo (30 kg.cm)",
+    "kind": "servo",
+    "price_usd": 21.99,
+    "mass_g": 55,
+    "dims_mm": [
+      45.2,
+      24.7,
+      35
+    ],
+    "stall_kgcm_12v": 30,
+    "sources": [
+      "https://www.waveshare.com/sts3215-servo.htm"
+    ]
+  },
+  "raspberry-pi-5-2gb": {
+    "name": "Raspberry Pi 5, 2 GB",
+    "kind": "sbc",
+    "price_usd": 65.0,
+    "mass_g": 46,
+    "dims_mm": [
+      85,
+      56,
+      17
+    ],
+    "logic_v": 3.3,
+    "pin_abs_max_v": 3.6,
+    "sources": [
+      "https://www.raspberrypi.com/products/raspberry-pi-5/"
+    ]
+  },
+  "pi-camera-module-3": {
+    "name": "Raspberry Pi Camera Module 3",
+    "kind": "camera",
+    "price_usd": 25.99,
+    "mass_g": 4,
+    "dims_mm": [
+      25,
+      24,
+      11.5
+    ],
+    "sources": [
+      "https://www.raspberrypi.com/products/camera-module-3/"
+    ]
   }
 }

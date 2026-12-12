@@ -23,6 +23,10 @@ def sh(cmd, cwd, timeout):
     p = subprocess.run(cmd, cwd=cwd, shell=True, capture_output=True, text=True, timeout=timeout)
     return p.returncode, p.stdout + p.stderr, round(time.time() - t, 1)
 
+def gate_feasibility(d, q):
+    from lib import feasibility
+    return feasibility.check(d)
+
 def gate_rules(d, q):
     f = check(json.load(open(os.path.join(d, "graph.json"))))
     errs = [m for s, _, m in f if s == "error"]
@@ -107,7 +111,7 @@ def gate_render(d, q):
     except Exception: pass
     return True, [f"model.glb {size/1024:.0f} KB, studio render {w}x{h} at {samples} samples"]
 
-GATES = [("design rules", gate_rules), ("fit", gate_fit), ("printable", gate_printable), ("physics", gate_physics),
+GATES = [("feasibility", gate_feasibility), ("design rules", gate_rules), ("fit", gate_fit), ("printable", gate_printable), ("physics", gate_physics),
          ("dynamics", gate_dynamics), ("strength", gate_strength), ("render", gate_render),
          ("firmware compiles", gate_compile), ("digital twin", gate_twin)]
 NEEDS_FIT = ("strength", "printable", "render")   # these read the files that fit writes (out/*.step, out/*.stl)
@@ -126,10 +130,10 @@ if __name__ == "__main__":
         return row
     # Design rules take a moment and reject most bad designs, so they go first. Every other gate is independent
     # (own files, own process), so they all run at once: the wall-clock time is the slowest gate, not the sum.
-    first = [g for g in chosen if g[0] == "design rules"]
+    first = [g for g in chosen if g[0] in ("feasibility", "design rules")]
     rows = [run_gate(g) for g in first]
     if all(r["pass"] for r in rows):
-        rest = [g for g in chosen if g[0] != "design rules"]
+        rest = [g for g in chosen if g[0] not in ("feasibility", "design rules")]
         by = {g[0]: g for g in rest}
         # strength, printable and render read the files that fit writes, so they start after it and then run side by side;
         # every other gate stands alone, so everything runs at once and the wall-clock time is the slowest gate, not the sum

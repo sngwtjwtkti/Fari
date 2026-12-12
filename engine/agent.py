@@ -107,7 +107,8 @@ def main():
                 out = getattr(ws, c.name)(**c.args)
             except Exception as e: out = f"error: {e}"
             if c.name == "submit" and str(out).startswith("ACCEPTED"): accepted = True
-            log.append({"turn": turn, "tool": c.name, "ok": not str(out).startswith("error")})
+            brief_arg = str(c.args.get("command") or c.args.get("path") or c.args.get("key") or c.args.get("summary") or "")[:160]
+            log.append({"turn": turn, "tool": c.name, "ok": not str(out).startswith("error"), "arg": brief_arg, "result": str(out)[-400:]})   # kept so a failed run can be read afterwards
             lab = describe(c.name, c.args, out)
             if lab: say_step(lab, turn)
             outputs.append((c.id, str(out)))

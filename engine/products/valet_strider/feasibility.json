@@ -1,0 +1,13 @@
+{"verdict":"nearest_buildable",
+ "asked":"A walking robot with legs, under $500, that picks laundry up, folds it, shelves it and greets people by name.",
+ "building":"A walking robot with 16 Jansen-linkage legs on two gearmotors, a folding board that folds a laid-flat garment, and a camera head. Picking a crumpled shirt up reliably and shelving are NOT in what is built yet: they are the open risks.",
+ "claims":[
+  {"claim":"Gearmotor stall torque at 12 V","value":21,"unit":"kg.cm","kind":"sourced","source":"https://www.pololu.com/product/4743"},
+  {"claim":"Smart servo torque","value":30,"unit":"kg.cm","kind":"sourced","source":"https://www.waveshare.com/sts3215-servo.htm"},
+  {"claim":"Raspberry Pi 5 2 GB price","value":65,"unit":"USD","kind":"sourced","source":"https://www.raspberrypi.com/products/raspberry-pi-5/"},
+  {"claim":"Walking speed from the linkage at 30 rpm","value":17,"unit":"cm/s","kind":"simulated","source":"simulation: products/valet_strider/dynamics.py"},
+  {"claim":"T-shirt grasp success per try (hang, grab second point)","value":25,"unit":"percent","kind":"simulated","source":"simulation: cloth position-based dynamics, 40 trials"},
+  {"claim":"Fold board pass rate at zero placement error","value":87,"unit":"percent","kind":"simulated","source":"simulation: geometric fold test, random shirts"},
+  {"claim":"Total cost with outsourced printing, no shipping or tax","value":481,"unit":"USD","kind":"assumption","source":"assumption: 59 percent from listings, the rest estimated"}],
+ "riskiest_unknown":"Picking a crumpled T-shirt up so it hangs by two correct points; the simulated first-try success is 25 percent and the camera step that would check it is not built.",
+ "how_we_test_it":"Cloth simulation with many random trials per strategy, then a bench test with a real camera on real shirts; the dynamics gate covers balance, traction and motor torque."}

@@ -61,3 +61,20 @@ def test_parts_real_fasteners_and_missing_card():
     assert abs(s.bounding_box().size.Z - 15) < 0.5       # 12 mm shank + 3 mm head
     try: parts.card("no-such-part"); assert False
     except KeyError: pass
+
+def test_feasibility_gate_passes_good_and_fails_bad():
+    from lib import feasibility
+    d = tempfile.mkdtemp()
+    ok, why = feasibility.check(d); assert not ok and "missing" in why[0]
+    good = {"verdict": "buildable", "asked": "a", "building": "a", "riskiest_unknown": "x", "how_we_test_it": "y",
+            "claims": [{"claim": "c1", "value": 1, "kind": "sourced", "source": "https://example.com"}, {"claim": "c2", "value": 2, "kind": "simulated", "source": "simulation: x"}, {"claim": "c3", "value": 3, "kind": "assumption", "source": "assumption"}]}
+    json.dump(good, open(os.path.join(d, "feasibility.json"), "w")); ok, why = feasibility.check(d); assert ok, why
+    bad = dict(good); bad["claims"] = [dict(good["claims"][0], source="no url")] + good["claims"][1:]
+    json.dump(bad, open(os.path.join(d, "feasibility.json"), "w")); ok, why = feasibility.check(d); assert not ok
+    imp = dict(good, verdict="impossible"); json.dump(imp, open(os.path.join(d, "feasibility.json"), "w")); ok, why = feasibility.check(d); assert not ok
+
+def test_valet_dynamics_negative_control_falls():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "products", "valet_strider"))
+    import dynamics
+    good = dynamics.walk(6.0); assert good["stable"] and good["tilt_max"] < 15 and good["speed_cm_s"] > 5, good
+    bad = dynamics.walk(6.0, keep=(0, 1, 2)); assert (not bad["stable"]) or bad["tilt_max"] > 25, bad

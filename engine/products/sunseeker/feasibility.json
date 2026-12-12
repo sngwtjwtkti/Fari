@@ -1,0 +1,11 @@
+{"verdict":"buildable",
+ "asked":"A desk plant pot that drives itself to the sunniest spot, waters itself and returns to charge.",
+ "building":"A 2-wheel differential-drive base under a nursery pot with a 480 ml tank, light sensing, edge sensing, a peristaltic pump and a 2500 mAh cell.",
+ "claims":[
+  {"claim":"Gearmotor mass, 100:1 micro metal gearmotor","value":9.5,"unit":"g each","kind":"sourced","source":"https://www.pololu.com/product/3065"},
+  {"claim":"Battery capacity","value":2500,"unit":"mAh","kind":"sourced","source":"https://www.adafruit.com/products/328"},
+  {"claim":"Pump mass","value":104,"unit":"g","kind":"sourced","source":"https://www.adafruit.com/product/3910"},
+  {"claim":"Plant and soil in a 12 cm nursery pot","value":600,"unit":"g","kind":"assumption","source":"assumption"},
+  {"claim":"Six-day twin run: no falls, no drives while plugged in","value":0,"unit":"events","kind":"simulated","source":"simulation: twin/world.cpp"}],
+ "riskiest_unknown":"Sleep current of the whole board set against the 200 uA budget, because several boards publish no sleep current.",
+ "how_we_test_it":"Design rules sum every load's published sleep current; the twin runs hundreds of random worlds, full days and a multi-week battery run; bench step 1 measures the real sleep current."}
