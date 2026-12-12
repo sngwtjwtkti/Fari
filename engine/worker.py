@@ -17,6 +17,7 @@ H = {"apikey": KEY, "Authorization": f"Bearer {KEY}", "content-type": "applicati
 
 # plain-language names for the gates, as the person sees them
 GATE_TEXT = {
+    "feasibility": ("Buildable", "Can it be built, with what, and what is the biggest risk"),
     "design rules": ("Design rules", "Power, voltages, pins, boot safety"),
     "fit": ("Everything fits", "Every part checked against every other"),
     "printable": ("Can be printed", "Closed solids, fit the printer, wall thickness, overhangs"),
@@ -155,7 +156,8 @@ def do_build(job, project, revise=False):
         model = free; ok = run_agent(project, brief, out, model)
     try:
         rj = json.load(open(os.path.join(out, "run.json")))
-        AGENT.update(cost_usd=rj.get("model_cost_usd"), turns=rj.get("turns"), minutes=rj.get("minutes"), accepted=rj.get("accepted"), tokens=rj.get("tokens"))
+        AGENT.update(cost_usd=rj.get("model_cost_usd"), turns=rj.get("turns"), minutes=rj.get("minutes"), accepted=rj.get("accepted"), tokens=rj.get("tokens"),
+                     log=[{k: t.get(k) for k in ("turn", "tool", "ok", "arg", "result")} for t in rj.get("tool_calls", [])[-60:]])   # last 60 steps, readable in jobs.output.agent.log
     except Exception: pass
     try: rest("PATCH", f"jobs?id=eq.{CUR['id']}", json={"output": {"agent": dict(AGENT)}})
     except Exception as e: print("could not store agent report:", e, flush=True)
