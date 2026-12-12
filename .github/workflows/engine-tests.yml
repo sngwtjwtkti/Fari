@@ -1,0 +1,14 @@
+name: Engine tests
+on:
+  pull_request:
+    paths: ["engine/**"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install build123d bd_warehouse trimesh rtree networkx manifold3d mujoco numpy scipy pytest
+      - run: python -m pytest -q engine/tests/test_libs.py
+      - run: python engine/tests/test_rules.py

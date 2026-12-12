@@ -19,7 +19,10 @@ H = {"apikey": KEY, "Authorization": f"Bearer {KEY}", "content-type": "applicati
 GATE_TEXT = {
     "design rules": ("Design rules", "Power, voltages, pins, boot safety"),
     "fit": ("Everything fits", "Every part checked against every other"),
+    "printable": ("Can be printed", "Closed solids, fit the printer, wall thickness, overhangs"),
     "physics": ("Physics", "Torque, stopping, tipping, power"),
+    "dynamics": ("Moves correctly", "Pushed, loaded and run over time in a physics engine"),
+    "render": ("Pictures and 3D model", "Studio render and model made from the real CAD"),
     "strength": ("Strong enough", "Stress simulation of the body"),
     "firmware compiles": ("Firmware", "Built for the real chip, all warnings on"),
     "digital twin": ("Works in simulation", "Hundreds of randomized runs"),

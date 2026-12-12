@@ -4,6 +4,9 @@ Folder layout (what the agents must produce):
   cad.py                writes cad_report.json                          -> fit gate
   physics.py            prints PASS/FAIL lines                          -> physics gate
   fea.py                writes fea/fea_report.json                      -> strength gate
+  out/*.stl             printed parts (bought parts: proxy_*.stl)       -> printable gate (lib/printcheck.py)
+  dynamics.py           MuJoCo checks via lib/dyn.py, if graph.json has "dynamic": true -> dynamics gate
+                        (fit's out/*.stl also feed the render gate: model.glb and a Blender studio render)
   firmware/<name>/      Arduino sketch                                  -> compile gate
   twin/world.cpp        digital twin around the firmware                -> behaviour gate
 Usage: python run_gates.py <product_dir> [--quick]"""
@@ -73,8 +76,41 @@ def gate_twin(d, q):
         return False, [f"twin stopped (exit {rc}): " + (out.strip().splitlines() or ["no output"])[-1]] + lines
     return bad == 0, lines
 
-GATES = [("design rules", gate_rules), ("fit", gate_fit), ("physics", gate_physics), ("strength", gate_strength),
+def gate_printable(d, q):
+    from lib import printcheck
+    rows = printcheck.run(d)
+    if not rows: return False, ["no printed parts found in out/*.stl (bought parts must be named proxy_*.stl)"]
+    bad = [f"{r['part']}: {p}" for r in rows for p in r["problems"]]
+    return not bad, bad or [f"{len(rows)} printed parts: closed solids, fit the printer, thinnest wall {min(r['thin_wall_mm'] for r in rows)} mm"]
+
+def gate_dynamics(d, q):
+    graph = json.load(open(os.path.join(d, "graph.json")))
+    if not graph.get("dynamic"): return True, ["not applicable: the product has no moving mechanism (graph.json has no \"dynamic\": true)"]
+    if not os.path.exists(os.path.join(d, "dynamics.py")): return False, ["graph.json says dynamic but dynamics.py is missing (MuJoCo checks using lib/dyn.py)"]
+    rc, out, _ = sh("python3 dynamics.py", d, 900)
+    fails = [l.strip() for l in out.splitlines() if "FAIL" in l]
+    passes = [l.strip() for l in out.splitlines() if "PASS" in l]
+    if rc != 0 and not fails: fails = [out[-600:]]
+    return rc == 0 and not fails and bool(passes), fails or passes or ["dynamics.py printed no PASS lines"]
+
+def gate_render(d, q):
+    from lib import assemble
+    glb, size = assemble.write_glb(d)
+    png = os.path.join(d, "render_studio.png")
+    samples, w, h = (16, 700, 525) if q else (96, 1600, 1200)
+    rc, out, _ = sh(f"blender -b -P {os.path.join(ENGINE, 'lib', 'render_studio.py')} -- {os.path.join(d, 'out')} {png} {samples} {w} {h}", d, 3600)
+    if rc or not os.path.exists(png): return False, [out[-600:]]
+    try:
+        from PIL import Image
+        Image.open(png).convert("RGB").save(os.path.join(d, "render_studio.webp"), quality=90)
+        os.remove(png)          # one picture per design: the worker uploads every render*.png/webp it finds
+    except Exception: pass
+    return True, [f"model.glb {size/1024:.0f} KB, studio render {w}x{h} at {samples} samples"]
+
+GATES = [("design rules", gate_rules), ("fit", gate_fit), ("printable", gate_printable), ("physics", gate_physics),
+         ("dynamics", gate_dynamics), ("strength", gate_strength), ("render", gate_render),
          ("firmware compiles", gate_compile), ("digital twin", gate_twin)]
+NEEDS_FIT = ("strength", "printable", "render")   # these read the files that fit writes (out/*.step, out/*.stl)
 
 if __name__ == "__main__":
     d, quick = os.path.abspath(sys.argv[1]), "--quick" in sys.argv
@@ -95,18 +131,19 @@ if __name__ == "__main__":
     if all(r["pass"] for r in rows):
         rest = [g for g in chosen if g[0] != "design rules"]
         by = {g[0]: g for g in rest}
-        # strength reads the STEP files that fit writes, so those two run as one chain; the other gates stand alone
-        chains = [[by[n] for n in ("fit", "strength") if n in by]] + [[g] for g in rest if g[0] not in ("fit", "strength")]
-        chains = [c for c in chains if c]
+        # strength, printable and render read the files that fit writes, so they start after it and then run side by side;
+        # every other gate stands alone, so everything runs at once and the wall-clock time is the slowest gate, not the sum
         from concurrent.futures import ThreadPoolExecutor
-        def run_chain(c):
-            out = []
-            for g in c:
-                r = run_gate(g); out.append(r)
-                if not r["pass"]: break      # strength is meaningless if fit failed
-            return out
-        if chains:
-            with ThreadPoolExecutor(len(chains)) as ex: rows += [r for c in ex.map(run_chain, chains) for r in c]
+        def fit_chain():
+            deps = [by[n] for n in NEEDS_FIT if n in by]
+            if "fit" not in by: return [run_gate(g) for g in deps]
+            r = run_gate(by["fit"])
+            if not r["pass"]: return [r]
+            if not deps: return [r]
+            with ThreadPoolExecutor(len(deps)) as ex2: return [r] + list(ex2.map(run_gate, deps))
+        alone = [g for g in rest if g[0] != "fit" and g[0] not in NEEDS_FIT]
+        jobs = [fit_chain] + [(lambda g=g: [run_gate(g)]) for g in alone]
+        with ThreadPoolExecutor(len(jobs)) as ex: rows += [r for out in ex.map(lambda j: j(), jobs) for r in out]
     order = [g[0] for g in GATES]; rows.sort(key=lambda r: order.index(r["gate"]))
     allok = all(r["pass"] for r in rows); report["gates"] = rows
     report["result"] = "PASS" if allok else "FAIL"
